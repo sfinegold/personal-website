@@ -29,11 +29,12 @@ const MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
 
 function photoTag(p, i) {
   const cap = p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : '';
-  if (!p.file) return `<figure class="ph empty"><div class="slot">photo ${i + 1}</div>${cap}</figure>`;
+  const cls = p.wide ? 'ph wide' : 'ph';
+  if (!p.file) return `<figure class="${cls} empty"><div class="slot">photo ${i + 1}</div>${cap}</figure>`;
   const file = path.join(srcDir, 'photos', p.file);
   const mime = MIME[path.extname(file).toLowerCase()] || 'image/jpeg';
   const data = fs.readFileSync(file).toString('base64');
-  return `<figure class="ph"><img src="data:${mime};base64,${data}" alt="${esc(p.caption || content.name)}">${cap}</figure>`;
+  return `<figure class="${cls}"><img src="data:${mime};base64,${data}" alt="${esc(p.caption || content.name)}">${cap}</figure>`;
 }
 
 const body = `
@@ -62,6 +63,10 @@ const body = `
   <h2>What I'm looking for</h2>
   ${content.lookingFor.map((p) => `<p>${esc(p)}</p>`).join('')}
 </section>
+
+${(content.prompts || [])
+  .map((x) => `<section class="prompt"><p class="eyebrow">${esc(x.q)}</p><p class="answer">${esc(x.a)}</p></section>`)
+  .join('')}
 
 <footer>${esc(content.footer || '')}</footer>`;
 
@@ -105,6 +110,8 @@ const html = `<!DOCTYPE html>
   .ph .slot{display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);color:var(--dim);font-size:.85rem;letter-spacing:.1em;text-transform:uppercase}
   .ph:first-child{grid-column:span 2;grid-row:span 2}
   .ph:first-child img,.ph:first-child .slot{aspect-ratio:auto;height:100%}
+  .ph.wide{grid-column:1/-1}
+  .ph.wide img{aspect-ratio:16/9}
   figcaption{font-size:.8rem;color:var(--dim);margin-top:.35rem}
   dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 2rem}
   dl div{padding:.7rem 0;border-bottom:1px solid var(--line)}
@@ -116,6 +123,8 @@ const html = `<!DOCTYPE html>
   .card p{font-size:.95rem;color:var(--ink)}
   .looking p{font-family:'Cormorant Garamond',Georgia,serif;font-size:1.45rem;line-height:1.45;margin-bottom:.8rem}
   .looking p::before{content:'— ';color:var(--accent)}
+  .prompt{text-align:center;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:2rem 1.5rem}
+  .prompt .answer{font-family:'Cormorant Garamond',Georgia,serif;font-size:1.7rem;margin-top:.4rem}
   footer{text-align:center;color:var(--dim);font-style:italic;font-family:'Cormorant Garamond',Georgia,serif;font-size:1.2rem;padding-top:1rem;border-top:1px solid var(--line)}
   /* lock screen */
   .lock{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem}
@@ -130,6 +139,7 @@ const html = `<!DOCTYPE html>
     .photos{grid-template-columns:1fr 1fr}
     .ph:first-child{grid-column:span 2;grid-row:auto}
     .ph:first-child img,.ph:first-child .slot{aspect-ratio:4/5;height:auto}
+    .ph.wide img{aspect-ratio:4/3}
   }
 </style>
 </head>
