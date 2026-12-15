@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="referrer" content="no-referrer">
+<title>Biodata</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23f4eddf' stroke='%23b0623f' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  :root{--bg:#f6f0e4;--paper:#fbf7ef;--ink:#2d2822;--dim:#7a6f62;--line:#e3d8c4;--accent:#b0623f}
+  html{font-size:17px}
+  body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  h1,h2,h3,.serif{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600}
+  main{max-width:880px;margin:0 auto;padding:4.5rem 1.5rem 4rem}
+  .eyebrow{font-size:.72rem;letter-spacing:.28em;text-transform:uppercase;color:var(--accent)}
+  .hero{text-align:center;margin-bottom:3rem}
+  .hero h1{font-size:clamp(2.6rem,8vw,4rem);line-height:1.05;margin:.4rem 0 .5rem}
+  .tag{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:1.3rem;color:var(--dim)}
+  .intro{max-width:34rem;margin:1.4rem auto 0;color:var(--ink)}
+  h2{font-size:2rem;margin-bottom:1.1rem;display:flex;align-items:center;gap:1rem}
+  h2::after{content:'';flex:1;height:1px;background:var(--line)}
+  section{margin-bottom:3.5rem}
+  .photos{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem}
+  .ph{margin:0}
+  .ph img,.ph .slot{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:6px;display:block;background:var(--paper)}
+  .ph .slot{display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);color:var(--dim);font-size:.85rem;letter-spacing:.1em;text-transform:uppercase}
+  .ph:first-child{grid-column:span 2;grid-row:span 2}
+  .ph:first-child img,.ph:first-child .slot{aspect-ratio:auto;height:100%}
+  figcaption{font-size:.8rem;color:var(--dim);margin-top:.35rem}
+  dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 2rem}
+  dl div{padding:.7rem 0;border-bottom:1px solid var(--line)}
+  dt{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+  dd{font-size:1.02rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.9rem}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:1.1rem 1.2rem}
+  .card h3{font-size:1.35rem;margin-bottom:.2rem;color:var(--accent)}
+  .card p{font-size:.95rem;color:var(--ink)}
+  .looking p{font-family:'Cormorant Garamond',Georgia,serif;font-size:1.45rem;line-height:1.45;margin-bottom:.8rem}
+  .looking p::before{content:'— ';color:var(--accent)}
+  footer{text-align:center;color:var(--dim);font-style:italic;font-family:'Cormorant Garamond',Georgia,serif;font-size:1.2rem;padding-top:1rem;border-top:1px solid var(--line)}
+  /* lock screen */
+  .lock{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem}
+  .lock form{width:100%;max-width:340px;text-align:center}
+  .lock h1{font-size:2.6rem;margin:.4rem 0 1.4rem}
+  .lock input{width:100%;padding:.75em 1em;font:inherit;text-align:center;background:var(--paper);border:1px solid var(--line);border-radius:8px;color:var(--ink)}
+  .lock input:focus{outline:none;border-color:var(--accent)}
+  .lock button{margin-top:.8rem;width:100%;padding:.75em;font:inherit;font-weight:500;letter-spacing:.06em;background:var(--ink);color:var(--bg);border:none;border-radius:8px;cursor:pointer}
+  .lock button:disabled{opacity:.6;cursor:wait}
+  .err{margin-top:.9rem;color:var(--accent);font-size:.9rem;min-height:1.2em}
+  @media (max-width:600px){
+    .photos{grid-template-columns:1fr 1fr}
+    .ph:first-child{grid-column:span 2;grid-row:auto}
+    .ph:first-child img,.ph:first-child .slot{aspect-ratio:4/5;height:auto}
+  }
+</style>
+</head>
+<body>
+<div class="lock" id="lock">
+  <form id="f">
+    <p class="eyebrow">Private</p>
+    <h1>Biodata</h1>
+    <input id="pw" type="password" placeholder="Password" autocomplete="current-password" autofocus>
+    <button id="go" type="submit">Open</button>
+    <p class="err" id="err"></p>
+  </form>
+</div>
+<main id="page" hidden></main>
+<script>
+const P = {"s":"n/b8RMZkXN5ohDyJCqG4Zg==","i":"O1GTGZjyie/NkvuV","n":600000,"c":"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"};
+const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function open(pw) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(P.s), iterations: P.n, hash: 'SHA-256' },
+    base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(P.i) }, key, b64(P.c));
+  return new TextDecoder().decode(pt);
+}
+async function tryOpen(pw, quiet) {
+  const btn = document.getElementById('go'), err = document.getElementById('err');
+  btn.disabled = true; err.textContent = '';
+  try {
+    document.getElementById('page').innerHTML = await open(pw);
+    document.getElementById('lock').remove();
+    document.getElementById('page').hidden = false;
+    try { localStorage.setItem('biodata-pw', pw); } catch (e) {}
+  } catch (e) {
+    try { localStorage.removeItem('biodata-pw'); } catch (e2) {}
+    if (!quiet) err.textContent = 'That is not it. Try again.';
+    btn.disabled = false;
+  }
+}
+document.getElementById('f').addEventListener('submit', (e) => {
+  e.preventDefault();
+  tryOpen(document.getElementById('pw').value.trim().toLowerCase());
+});
+try { const saved = localStorage.getItem('biodata-pw'); if (saved) tryOpen(saved, true); } catch (e) {}
+</script>
+</body>
+</html>
