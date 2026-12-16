@@ -39,34 +39,21 @@ function photoTag(p, i) {
 
 const body = `
 <header class="hero">
-  <p class="eyebrow">Biodata</p>
   <h1>${esc(content.name)}</h1>
-  <p class="tag">${esc(content.tagline)}</p>
-  <p class="intro">${esc(content.intro)}</p>
+  <dl class="stats">${content.stats.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
 </header>
 
 <section class="photos">${content.photos.map(photoTag).join('')}</section>
 
-<section class="basics">
-  <h2>The basics</h2>
-  <dl>${content.basics.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-</section>
-
-<section class="interests">
-  <h2>What I'm into</h2>
-  <div class="grid">${content.interests
-    .map((x) => `<div class="card"><h3>${esc(x.title)}</h3><p>${esc(x.text)}</p></div>`)
-    .join('')}</div>
+<section class="about">
+  <h2>About me</h2>
+  ${content.about.map((p) => `<p>${esc(p)}</p>`).join('')}
 </section>
 
 <section class="looking">
   <h2>What I'm looking for</h2>
-  ${content.lookingFor.map((p) => `<p>${esc(p)}</p>`).join('')}
+  ${content.lookingFor.map((x) => `<div class="lf"><h3>${esc(x.title)}</h3><p>${esc(x.text)}</p></div>`).join('')}
 </section>
-
-${(content.prompts || [])
-  .map((x) => `<section class="prompt"><p class="eyebrow">${esc(x.q)}</p><p class="answer">${esc(x.a)}</p></section>`)
-  .join('')}
 
 <footer>${esc(content.footer || '')}</footer>`;
 
@@ -94,38 +81,40 @@ const html = `<!DOCTYPE html>
   :root{--bg:#f6f0e4;--paper:#fbf7ef;--ink:#2d2822;--dim:#7a6f62;--line:#e3d8c4;--accent:#b0623f}
   html{font-size:17px}
   body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
-  h1,h2,h3,.serif{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600}
-  main{max-width:880px;margin:0 auto;padding:4.5rem 1.5rem 4rem}
+  h1,h2,h3{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600}
+  main{max-width:820px;margin:0 auto;padding:4rem 1.5rem 4rem}
   .eyebrow{font-size:.72rem;letter-spacing:.28em;text-transform:uppercase;color:var(--accent)}
-  .hero{text-align:center;margin-bottom:3rem}
-  .hero h1{font-size:clamp(2.6rem,8vw,4rem);line-height:1.05;margin:.4rem 0 .5rem}
-  .tag{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:1.3rem;color:var(--dim)}
-  .intro{max-width:34rem;margin:1.4rem auto 0;color:var(--ink)}
-  h2{font-size:2rem;margin-bottom:1.1rem;display:flex;align-items:center;gap:1rem}
+  .hero{margin-bottom:2.5rem}
+  .hero h1{font-size:clamp(2.6rem,8vw,3.8rem);line-height:1.05;text-align:center;margin-bottom:1.6rem}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:0 2rem;border-top:1px solid var(--line)}
+  .stats div{display:grid;grid-template-columns:6.5rem 1fr;gap:.8rem;padding:.55rem 0;border-bottom:1px solid var(--line)}
+  .stats div:nth-last-child(-n+2){grid-column:1/-1}
+  dt{font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);padding-top:.2rem}
+  dd{font-size:.95rem}
+  h2{font-size:1.9rem;margin-bottom:1rem;display:flex;align-items:center;gap:1rem}
   h2::after{content:'';flex:1;height:1px;background:var(--line)}
-  section{margin-bottom:3.5rem}
-  .photos{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem}
+  section{margin-bottom:3rem}
+  .photos{display:grid;grid-template-columns:repeat(5,1fr);gap:.45rem}
   .ph{margin:0}
-  .ph img,.ph .slot{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:6px;display:block;background:var(--paper)}
-  .ph .slot{display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);color:var(--dim);font-size:.85rem;letter-spacing:.1em;text-transform:uppercase}
-  .ph:first-child{grid-column:span 2;grid-row:span 2}
-  .ph:first-child img,.ph:first-child .slot{aspect-ratio:auto;height:100%}
-  .ph.wide{grid-column:1/-1}
-  .ph.wide img{aspect-ratio:16/9}
+  .ph img,.ph .slot{width:100%;aspect-ratio:1;object-fit:cover;border-radius:5px;display:block;background:var(--paper)}
+  .ph img{cursor:zoom-in;transition:opacity .15s}
+  .ph img:hover{opacity:.85}
+  .ph .slot{display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);color:var(--dim);font-size:.75rem}
   figcaption{font-size:.8rem;color:var(--dim);margin-top:.35rem}
-  dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 2rem}
-  dl div{padding:.7rem 0;border-bottom:1px solid var(--line)}
-  dt{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
-  dd{font-size:1.02rem}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.9rem}
-  .card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:1.1rem 1.2rem}
-  .card h3{font-size:1.35rem;margin-bottom:.2rem;color:var(--accent)}
-  .card p{font-size:.95rem;color:var(--ink)}
-  .looking p{font-family:'Cormorant Garamond',Georgia,serif;font-size:1.45rem;line-height:1.45;margin-bottom:.8rem}
-  .looking p::before{content:'— ';color:var(--accent)}
-  .prompt{text-align:center;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:2rem 1.5rem}
-  .prompt .answer{font-family:'Cormorant Garamond',Georgia,serif;font-size:1.7rem;margin-top:.4rem}
+  .about p{margin-bottom:.9rem;font-size:1.02rem}
+  .lf{padding:.9rem 0;border-bottom:1px solid var(--line)}
+  .lf:last-child{border-bottom:none}
+  .lf h3{font-size:1.3rem;color:var(--accent);margin-bottom:.15rem}
+  .lf p{font-size:1.02rem}
   footer{text-align:center;color:var(--dim);font-style:italic;font-family:'Cormorant Garamond',Georgia,serif;font-size:1.2rem;padding-top:1rem;border-top:1px solid var(--line)}
+  /* lightbox */
+  .lb{position:fixed;inset:0;background:rgba(30,26,22,.92);display:flex;align-items:center;justify-content:center;z-index:10}
+  .lb[hidden]{display:none}
+  .lb img{max-width:92vw;max-height:88vh;border-radius:4px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+  .lb button{position:absolute;background:none;border:none;color:#f6f0e4;font-size:2.2rem;cursor:pointer;padding:1rem;line-height:1}
+  .lb .x{top:.5rem;right:.8rem}
+  .lb .prev{left:.3rem;top:50%;transform:translateY(-50%)}
+  .lb .next{right:.3rem;top:50%;transform:translateY(-50%)}
   /* lock screen */
   .lock{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem}
   .lock form{width:100%;max-width:340px;text-align:center}
@@ -136,10 +125,9 @@ const html = `<!DOCTYPE html>
   .lock button:disabled{opacity:.6;cursor:wait}
   .err{margin-top:.9rem;color:var(--accent);font-size:.9rem;min-height:1.2em}
   @media (max-width:600px){
-    .photos{grid-template-columns:1fr 1fr}
-    .ph:first-child{grid-column:span 2;grid-row:auto}
-    .ph:first-child img,.ph:first-child .slot{aspect-ratio:4/5;height:auto}
-    .ph.wide img{aspect-ratio:4/3}
+    .photos{grid-template-columns:repeat(3,1fr)}
+    .stats{grid-template-columns:1fr}
+    .stats div{grid-template-columns:6.4rem 1fr}
   }
 </style>
 </head>
@@ -154,6 +142,12 @@ const html = `<!DOCTYPE html>
   </form>
 </div>
 <main id="page" hidden></main>
+<div class="lb" id="lb" hidden>
+  <button class="x" aria-label="Close">&times;</button>
+  <button class="prev" aria-label="Previous">&#8249;</button>
+  <img alt="">
+  <button class="next" aria-label="Next">&#8250;</button>
+</div>
 <script>
 const P = ${JSON.stringify(payload)};
 const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -178,6 +172,32 @@ async function tryOpen(pw, quiet) {
     btn.disabled = false;
   }
 }
+// lightbox
+const lb = document.getElementById('lb'), lbImg = lb.querySelector('img');
+let lbIdx = 0;
+const imgs = () => [...document.querySelectorAll('.photos img')];
+function show(i) { const a = imgs(); lbIdx = (i + a.length) % a.length; lbImg.src = a[lbIdx].src; lb.hidden = false; }
+document.getElementById('page').addEventListener('click', (e) => {
+  if (e.target.matches('.photos img')) show(imgs().indexOf(e.target));
+});
+lb.addEventListener('click', (e) => {
+  if (e.target.matches('.prev')) show(lbIdx - 1);
+  else if (e.target.matches('.next')) show(lbIdx + 1);
+  else if (e.target !== lbImg) lb.hidden = true;
+});
+document.addEventListener('keydown', (e) => {
+  if (lb.hidden) return;
+  if (e.key === 'Escape') lb.hidden = true;
+  if (e.key === 'ArrowLeft') show(lbIdx - 1);
+  if (e.key === 'ArrowRight') show(lbIdx + 1);
+});
+let tx = null;
+lb.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; });
+lb.addEventListener('touchend', (e) => {
+  if (tx === null) return;
+  const dx = e.changedTouches[0].clientX - tx; tx = null;
+  if (Math.abs(dx) > 40) show(lbIdx + (dx < 0 ? 1 : -1));
+});
 document.getElementById('f').addEventListener('submit', (e) => {
   e.preventDefault();
   tryOpen(document.getElementById('pw').value.trim().toLowerCase());
