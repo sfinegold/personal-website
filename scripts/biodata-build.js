@@ -52,7 +52,7 @@ const body = `
 
 <section class="looking">
   <h2>What I'm looking for</h2>
-  ${content.lookingFor.map((x) => `<div class="lf"><h3>${esc(x.title)}</h3><p>${esc(x.text)}</p></div>`).join('')}
+  <ul class="simple">${content.lookingFor.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
 </section>
 
 <footer>${esc(content.footer || '')}</footer>`;
@@ -106,6 +106,9 @@ const html = `<!DOCTYPE html>
   .lf:last-child{border-bottom:none}
   .lf h3{font-size:1.3rem;color:var(--accent);margin-bottom:.15rem}
   .lf p{font-size:1.02rem}
+  .simple{list-style:none}
+  .simple li{padding:.45rem 0 .45rem 1.2rem;position:relative;font-size:1.02rem}
+  .simple li::before{content:'';position:absolute;left:0;top:1.05rem;width:6px;height:6px;border-radius:50%;background:var(--accent)}
   footer{text-align:center;color:var(--dim);font-style:italic;font-family:'Cormorant Garamond',Georgia,serif;font-size:1.2rem;padding-top:1rem;border-top:1px solid var(--line)}
   /* lightbox */
   .lb{position:fixed;inset:0;background:rgba(30,26,22,.92);display:flex;align-items:center;justify-content:center;z-index:10}
