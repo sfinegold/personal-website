@@ -47,7 +47,7 @@ const body = `
 
 <section class="about">
   <h2>About me</h2>
-  ${content.about.map((x) => `<div class="lf"><h3>${esc(x.title)}</h3><p>${esc(x.text)}</p></div>`).join('')}
+  <ul class="simple">${content.about.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
 </section>
 
 <section class="looking">
@@ -55,7 +55,7 @@ const body = `
   <ul class="simple">${content.lookingFor.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
 </section>
 
-<footer>${esc(content.footer || '')}</footer>`;
+<footer>${esc(content.footer || '')}${content.phone ? ` <a href="tel:${esc(content.phone.replace(/[^0-9+]/g, ''))}">${esc(content.phone)}</a>` : ''}</footer>`;
 
 const salt = crypto.randomBytes(16);
 const iv = crypto.randomBytes(12);
@@ -109,6 +109,7 @@ const html = `<!DOCTYPE html>
   .simple{list-style:none}
   .simple li{padding:.45rem 0 .45rem 1.2rem;position:relative;font-size:1.02rem}
   .simple li::before{content:'';position:absolute;left:0;top:1.05rem;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  footer a{color:var(--accent);text-decoration:none;white-space:nowrap}
   footer{text-align:center;color:var(--dim);font-style:italic;font-family:'Cormorant Garamond',Georgia,serif;font-size:1.2rem;padding-top:1rem;border-top:1px solid var(--line)}
   /* lightbox */
   .lb{position:fixed;inset:0;background:rgba(30,26,22,.92);display:flex;align-items:center;justify-content:center;z-index:10}
