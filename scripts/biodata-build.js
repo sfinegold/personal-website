@@ -47,7 +47,7 @@ const body = `
 
 <section class="about">
   <h2>About me</h2>
-  ${content.about.map((x) => `<div class="lf"><h3>${esc(x.title)}</h3><p>${esc(x.text)}</p></div>`).join('')}
+  <ul class="simple">${content.about.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
 </section>
 
 <section class="looking">
