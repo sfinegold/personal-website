@@ -6,6 +6,8 @@
 //   <source-dir>/content.json  text (see the source copy in project files)
 //   <source-dir>/photos/*      photos named in content.json (resize to ~1200px first)
 //
+// Link preview: biodata/og.png, rendered from scripts/biodata-og.html (1200x630).
+//
 // Crypto: PBKDF2-SHA256 (600k rounds) -> AES-256-GCM. The browser decrypts
 // with WebCrypto. Never commit the source folder or the password.
 
@@ -85,7 +87,19 @@ const html = `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="referrer" content="no-referrer">
-<title>Biodata</title>
+<title>Sam Finegold · Biodata</title>
+<meta name="description" content="A little about me. Password required.">
+<meta property="og:type" content="profile">
+<meta property="og:site_name" content="samfinegold.me">
+<meta property="og:url" content="https://samfinegold.me/biodata">
+<meta property="og:title" content="Sam Finegold · Biodata">
+<meta property="og:description" content="A little about me. Password required.">
+<meta property="og:image" content="https://samfinegold.me/biodata/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Sam Finegold, Biodata">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://samfinegold.me/biodata/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23f4eddf' stroke='%23b0623f' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
