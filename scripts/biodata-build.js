@@ -37,13 +37,27 @@ function photoTag(p, i) {
   return `<figure class="${cls}"><img src="data:${mime};base64,${data}" alt="${esc(p.caption || content.name)}">${cap}</figure>`;
 }
 
+// Stats sit two per row on phones. Long values take a full row, and a short
+// value that would be left alone on its row is widened so no gap shows.
+function statsHtml() {
+  const long = content.stats.map(([, v]) => String(v).length > 40);
+  let col = 0;
+  return content.stats.map(([k, v], i) => {
+    let full = long[i];
+    if (!full && col === 0 && (i === content.stats.length - 1 || long[i + 1])) full = true;
+    col = full ? 0 : 1 - col;
+    return `<div${full ? ' class="full"' : ''}><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`;
+  }).join('');
+}
+
 const body = `
 <header class="hero">
   <h1>${esc(content.name)}</h1>
-  <dl class="stats">${content.stats.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
 </header>
 
 <section class="photos">${content.photos.map(photoTag).join('')}</section>
+
+<dl class="stats">${statsHtml()}</dl>
 
 <section class="about">
   <h2>About me</h2>
@@ -84,9 +98,9 @@ const html = `<!DOCTYPE html>
   h1,h2,h3{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600}
   main{max-width:820px;margin:0 auto;padding:4rem 1.5rem 4rem}
   .eyebrow{font-size:.72rem;letter-spacing:.28em;text-transform:uppercase;color:var(--accent)}
-  .hero{margin-bottom:2.5rem}
-  .hero h1{font-size:clamp(2.6rem,8vw,3.8rem);line-height:1.05;text-align:center;margin-bottom:1.6rem}
-  .stats{display:grid;grid-template-columns:1fr 1fr;gap:0 2rem;border-top:1px solid var(--line)}
+  .hero{margin-bottom:1.6rem}
+  .hero h1{font-size:clamp(2.6rem,8vw,3.8rem);line-height:1.05;text-align:center}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:0 2rem;border-top:1px solid var(--line);margin-bottom:3rem}
   .stats div{display:grid;grid-template-columns:6.5rem 1fr;gap:.8rem;padding:.55rem 0;border-bottom:1px solid var(--line)}
   .stats div:nth-last-child(-n+2){grid-column:1/-1}
   dt{font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);padding-top:.2rem}
@@ -94,7 +108,7 @@ const html = `<!DOCTYPE html>
   h2{font-size:1.9rem;margin-bottom:1rem;display:flex;align-items:center;gap:1rem}
   h2::after{content:'';flex:1;height:1px;background:var(--line)}
   section{margin-bottom:3rem}
-  .photos{display:grid;grid-template-columns:repeat(5,1fr);gap:.45rem}
+  .photos{display:grid;grid-template-columns:repeat(5,1fr);gap:.45rem;margin-bottom:1.8rem}
   .ph{margin:0}
   .ph img,.ph .slot{width:100%;aspect-ratio:1;object-fit:cover;border-radius:5px;display:block;background:var(--paper)}
   .ph img{cursor:zoom-in;transition:opacity .15s}
@@ -129,9 +143,17 @@ const html = `<!DOCTYPE html>
   .lock button:disabled{opacity:.6;cursor:wait}
   .err{margin-top:.9rem;color:var(--accent);font-size:.9rem;min-height:1.2em}
   @media (max-width:600px){
-    .photos{grid-template-columns:repeat(3,1fr)}
-    .stats{grid-template-columns:1fr}
-    .stats div{grid-template-columns:6.4rem 1fr}
+    .photos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:.45rem;margin:0 -1.5rem 1.6rem;padding:0 1.5rem;scrollbar-width:none}
+    .photos::-webkit-scrollbar{display:none}
+    .photos .ph{flex:0 0 42%;scroll-snap-align:start;scroll-margin-left:1.5rem}
+    .photos .ph img{aspect-ratio:4/5}
+    main{padding-top:2.5rem}
+    .stats{gap:0 1.1rem}
+    .stats div{display:block;padding:.45rem 0}
+    .stats div.full{grid-column:1/-1}
+    .stats div:nth-last-child(-n+2):not(.full){grid-column:auto}
+    .stats dt{font-size:.6rem;padding-top:0;margin-bottom:.1rem}
+    .stats dd{font-size:.88rem;line-height:1.35}
   }
 </style>
 </head>
