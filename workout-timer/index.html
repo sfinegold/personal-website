@@ -42,9 +42,9 @@
     .editor-wrap { margin-bottom: 10px; }
     .exercise-row { display: flex; align-items: stretch; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 12px; background: white; }
     .exercise-row.rest-entry { background: var(--surface-raised); }
-    .exercise-row.drag-over { border-color: var(--accent); background: var(--surface-raised); }
-    .exercise-row.dragging { opacity: .4; }
-    .row-open { flex: 1; min-width: 0; min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 0; border-radius: 12px; background: transparent; color: var(--text); font: 600 1rem/1.35 'DM Sans', sans-serif; text-align: left; cursor: pointer; }
+    .exercise-list.sorting .exercise-row { transition: transform .15s; }
+    .exercise-list.sorting .exercise-row.dragging { position: relative; z-index: 2; border-color: var(--accent); box-shadow: 0 8px 24px #15243b30; transition: none; }
+    .row-open { flex: 1; min-width: 0; min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px 10px 0; border: 0; border-radius: 12px; background: transparent; color: var(--text); font: 600 1rem/1.35 'DM Sans', sans-serif; text-align: left; cursor: pointer; }
     .row-open > span { min-width: 0; overflow-wrap: anywhere; }
     .row-open small { display: block; margin-top: 2px; color: var(--muted); font-size: .85rem; font-weight: 400; }
     .rest-entry .row-open { min-height: 48px; padding-block: 6px; font-weight: 500; }
@@ -66,8 +66,10 @@
     .row-actions [hidden] + .row-remove { grid-column: 1 / -1; }
     .row-actions .row-done { grid-column: 1 / -1; background: var(--accent); border-color: var(--accent); color: var(--ink); }
     @media (max-width: 480px) { .row-dialog { width: 100%; max-width: none; margin-bottom: 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; } }
-    .drag-handle { flex: none; width: 24px; border: 0; background: transparent; color: #8693a7; cursor: grab; font-size: 1.2rem; }
-    @media (hover: none) { .drag-handle { display: none; } }
+    /* touch-action lets a finger on the handle drag the row; the rest of the row still scrolls. */
+    .drag-handle { flex: none; width: 48px; display: grid; place-items: center; border: 0; border-radius: 12px; background: transparent; color: #8693a7; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .drag-handle:active { cursor: grabbing; }
+    .drag-handle i { width: 18px; height: 12px; border: solid currentColor; border-width: 2px 0; background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat; pointer-events: none; }
     select.field { min-height: 48px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: white; color: var(--text); font: 500 1rem 'DM Sans', sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }
     /* A dropdown cannot wrap its own text, so it lies unseen over text that can. */
     .pick { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: white; font-weight: 600; line-height: 1.35; }
@@ -252,7 +254,7 @@
         <button class="quick-btn" onclick="updateLoadedWorkout()">Update workout</button>
       </div>
       <div class="editor-wrap">
-        <div id="exercise-list" role="group" aria-label="Workout exercises"></div>
+        <div class="exercise-list" id="exercise-list" role="group" aria-label="Workout exercises"></div>
         <div class="pick round-rest"><span>Rest between rounds<small id="round-rest-text"></small></span><i class="chevron" aria-hidden="true"></i><select id="round-rest" aria-label="Rest between rounds" onchange="setRoundRest(this.value)"></select></div>
       </div>
       <div class="editor-add"><button class="btn btn-add" onclick="addEditorRow()">Add exercise</button><button class="btn btn-add" onclick="addEditorRow('rest')">Add rest</button></div>
@@ -366,8 +368,6 @@
       <label id="row-sets-field">Sets<select class="field" id="row-sets" onchange="editRow('sets', this.value)"></select></label>
     </div>
     <div class="row-actions">
-      <button class="btn" id="row-up" onclick="moveRow(-1)">Move up</button>
-      <button class="btn" id="row-down" onclick="moveRow(1)">Move down</button>
       <button class="btn" onclick="insertEntry(editingIndex(), 'below')">Add exercise below</button>
       <button class="btn" onclick="insertEntry(editingIndex(), 'below', 'rest')">Add rest below</button>
       <button class="btn" id="row-save" onclick="saveExercise(editingIndex())">Save exercise</button>
@@ -840,8 +840,6 @@
       openRow(id);
     }
 
-    let draggedExerciseIndex = null;
-
     // A rest row runs in the same rounds as the exercise above it.
     function normalizeExercises() {
       let sets = exercises.find(ex => ex.kind !== 'rest')?.sets;
@@ -863,33 +861,68 @@
       renderExercises();
     }
 
-    function clearDragState() {
-      draggedExerciseIndex = null;
-      document.querySelectorAll('.exercise-row').forEach(row => {
-        row.classList.remove('dragging', 'drag-over');
+    // ========== DRAG TO REORDER ==========
+    let drag = null;
+
+    function startDrag(event, index) {
+      if (drag || event.button) return;
+      event.preventDefault();
+      const list = document.getElementById('exercise-list');
+      const rows = [...list.children].map(el => {
+        const box = el.getBoundingClientRect();
+        return { el, top: box.top + scrollY, height: box.height };
+      });
+      const gap = rows.length > 1 ? rows[1].top - rows[0].top - rows[0].height : 0;
+      drag = { rows, index, target: index, shift: rows[index].height + gap, startY: event.clientY + scrollY, y: event.clientY };
+      event.currentTarget.setPointerCapture(event.pointerId);
+      list.classList.add('sorting');
+      rows[index].el.classList.add('dragging');
+      requestAnimationFrame(scrollWhileDragging);
+    }
+
+    function dragRow(event) {
+      if (!drag) return;
+      drag.y = event.clientY;
+      placeDraggedRow();
+    }
+
+    function placeDraggedRow() {
+      const { rows, index, shift } = drag;
+      const offset = drag.y + scrollY - drag.startY;
+      const middle = rows[index].top + offset + rows[index].height / 2;
+      drag.target = rows.filter((row, i) => i !== index && row.top + row.height / 2 + (i > index ? -shift / 2 : shift / 2) < middle).length;
+      rows.forEach((row, i) => {
+        const move = i === index ? offset : i > index && i <= drag.target ? -shift : i < index && i >= drag.target ? shift : 0;
+        row.el.style.transform = move ? `translateY(${move}px)` : '';
       });
     }
 
-    function dragExerciseStart(event, index) {
-      draggedExerciseIndex = index;
-      event.dataTransfer.effectAllowed = 'move';
-      event.dataTransfer.setData('text/plain', String(index));
-      event.currentTarget.closest('.exercise-row').classList.add('dragging');
+    // Holding a row near the top or bottom of the screen scrolls the list.
+    function scrollWhileDragging() {
+      if (!drag) return;
+      const step = drag.y < 80 ? -8 : drag.y > innerHeight - 150 ? 8 : 0;
+      const last = drag.rows.at(-1);
+      const listEnds = step > 0 ? last.top + last.height < scrollY + innerHeight - 150 : drag.rows[0].top > scrollY + 80;
+      if (step && !listEnds) { scrollBy({ top: step, behavior: 'instant' }); placeDraggedRow(); }
+      requestAnimationFrame(scrollWhileDragging);
     }
 
-    function dragExerciseOver(event, index) {
-      event.preventDefault();
-      if (draggedExerciseIndex === null || draggedExerciseIndex === index) return;
-      event.dataTransfer.dropEffect = 'move';
-      document.querySelectorAll('.exercise-row').forEach(row => row.classList.remove('drag-over'));
-      event.currentTarget.classList.add('drag-over');
+    function endDrag(event) {
+      if (!drag) return;
+      const { rows, index, target } = drag;
+      drag = null;
+      document.getElementById('exercise-list').classList.remove('sorting');
+      rows.forEach(({ el }) => { el.classList.remove('dragging'); el.style.transform = ''; });
+      if (event.type === 'pointerup') moveExercise(index, target);
     }
 
-    function dropExercise(event, index) {
+    function moveRowByKey(event, index) {
+      const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+      if (!step) return;
       event.preventDefault();
-      const fromIndex = Number(event.dataTransfer.getData('text/plain'));
-      moveExercise(Number.isNaN(fromIndex) ? draggedExerciseIndex : fromIndex, index);
-      clearDragState();
+      moveExercise(index, index + step);
+      const handles = document.querySelectorAll('.drag-handle');
+      handles[Math.max(0, Math.min(handles.length - 1, index + step))]?.focus();
     }
 
     // Names used before: in this workout, the library, saved exercises and the history.
@@ -927,8 +960,6 @@
       document.getElementById('row-work').innerHTML = numberOptions(TIME_CHOICES, ex.work, timeLabel);
       document.getElementById('row-sets-field').hidden = isRest;
       document.getElementById('row-sets').innerHTML = numberOptions(SET_CHOICES, ex.sets);
-      document.getElementById('row-up').disabled = index === 0;
-      document.getElementById('row-down').disabled = index === exercises.length - 1;
       document.getElementById('row-save').hidden = isRest;
     }
 
@@ -943,20 +974,18 @@
       renderExercises();
     }
 
-    function moveRow(step) {
-      moveExercise(editingIndex(), editingIndex() + step);
-    }
-
     function rowSummary(ex) {
       if (ex.kind === 'rest') return timeLabel(ex.work);
       return `${timeLabel(ex.work)} · ${ex.sets} ${ex.sets === 1 ? 'set' : 'sets'}`;
     }
 
     function renderExercises() {
+      drag = null;
+      document.getElementById('exercise-list').classList.remove('sorting');
       normalizeExercises();
       document.getElementById('exercise-list').innerHTML = exercises.map((ex, i) => `
-        <div class="exercise-row ${ex.kind === 'rest' ? 'rest-entry' : ''}" ondragover="dragExerciseOver(event, ${i})" ondragleave="this.classList.remove('drag-over')" ondrop="dropExercise(event, ${i})">
-          <button class="drag-handle" draggable="true" ondragstart="dragExerciseStart(event, ${i})" ondragend="clearDragState()" title="Drag to reorder" aria-label="Reorder exercise ${i + 1}">⋮</button>
+        <div class="exercise-row ${ex.kind === 'rest' ? 'rest-entry' : ''}">
+          <button class="drag-handle" onpointerdown="startDrag(event, ${i})" onpointermove="dragRow(event)" onpointerup="endDrag(event)" onpointercancel="endDrag(event)" onkeydown="moveRowByKey(event, ${i})" aria-label="Move ${escapeHtml(ex.name || 'Exercise')}. Drag, or use the up and down arrow keys."><i></i></button>
           <button class="row-open" aria-haspopup="dialog" onclick="openRow(${ex.id})"><span>${escapeHtml(ex.name || 'Exercise')}<small>${rowSummary(ex)}</small></span><i class="chevron" aria-hidden="true"></i></button>
         </div>`).join('');
       renderRowEditor();
