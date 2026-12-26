@@ -40,3 +40,6 @@ button:disabled { opacity: .35; cursor: default; transform: none; }
   .account-bar { flex-wrap: wrap; }
   .account-info { overflow-wrap: anywhere; }
 }
+#account-later { width: 100%; margin-top: 8px; border-color: transparent; background: transparent; }
+.account-dialog .account-import[hidden] { display: none; }
+.account-dialog #account-close { font-size: 1.3rem; line-height: 1; padding: 0; }
