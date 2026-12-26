@@ -74,11 +74,13 @@ test('codes go only to the address, work once, expire, and stop after five wrong
   assert.deepEqual(asked.data, { ok: true }, 'the code is never in the reply');
   assert.equal(outbox[0].email, email); assert.match(outbox[0].code, /^\d{6}$/);
   assert.equal(JSON.stringify([...rows]).includes(outbox[0].code), false, 'only a hash is stored');
-  assert.equal((await call({ op: 'request', email })).status, 429, 'cooldown between emails');
+  const early = await call({ op: 'request', email });
+  assert.equal(early.status, 429, 'cooldown between emails'); assert.equal(early.data.codeActive, true, 'the first code still works');
   const wrong = outbox[0].code === '000000' ? '111111' : '000000';
   assert.equal((await call({ op: 'verify', email: 'b@example.com', code: outbox[0].code })).status, 401, 'a code only opens its own account');
   for (let i = 0; i < 5; i++) assert.equal((await call({ op: 'verify', email, code: wrong })).status, 401);
   assert.equal((await call({ op: 'verify', email, code: outbox[0].code })).status, 401, 'locked after five wrong tries');
+  assert.equal((await call({ op: 'request', email })).data.codeActive, false, 'a locked code is not offered again');
   cooldown(); await call({ op: 'request', email });
   const code = outbox.at(-1).code;
   const both = await Promise.all([call({ op: 'verify', email, code }), call({ op: 'verify', email, code })]);
@@ -127,11 +129,15 @@ test('device import, offline retry, account switching and cross-device deletion 
   await login('a@example.com',true);
   assert.equal(JSON.parse(store.getItem('sam_workout_log'))[0].name,'Existing');
   assert.equal(store.getItem('sam_rest_mode'),'round','explicit import preserves the source device rest preference');
-  assert.match(el('account-status').textContent,/Saved/);
+  assert.match(el('account-status').textContent,/Synced/);
+  assert.equal(el('account-sync').hidden,true,'no sync button when all is synced');
   offline=true;
+  await el('account-sync').onclick();
+  assert.equal(el('account-sync').hidden,false,'a failed sync offers a retry');
   store.setItem('sam_saved_workouts',JSON.stringify([{name:'Offline routine',exercises:[]}]));
   offline=false;
   await el('account-sync').onclick();
+  assert.equal(el('account-sync').hidden,true);
   assert.ok(Object.keys((await call(null,cookie)).data.state.records).some(k=>k==='workout:offline%20routine'));
   await login('b@example.com');
   assert.deepEqual(JSON.parse(store.getItem('sam_workout_log')),[]);
@@ -159,7 +165,7 @@ test('login prompt opens when logged out, can be dismissed, and never interrupts
   async function visit(raw, { active = false, status = 401, user = null } = {}) {
     const elements = new Map();
     const el = id => { if (!elements.has(id)) elements.set(id, { hidden: false, elements: { import: {}, email: {}, code: {} } }); return elements.get(id); };
-    const dialog = { open: false, shown: 0, showModal() { this.open = true; this.shown++; }, close() { this.open = false; this.onclose?.(); } };
+    const dialog = { style: { setProperty() {} }, open: false, shown: 0, showModal() { this.open = true; this.shown++; }, close() { this.open = false; this.onclose?.(); } };
     let boot;
     const ctx = vm.createContext({
       console, setTimeout: () => 0, clearTimeout() {}, setInterval() {}, CustomEvent: class {},
@@ -175,7 +181,7 @@ test('login prompt opens when logged out, can be dismissed, and never interrupts
   const first = await visit(raw);
   assert.equal(first.dialog.shown, 1);
   assert.equal(first.el('account-form').elements.import.checked, true, 'device workouts are offered for copying by default');
-  first.el('account-later').onclick();
+  first.el('account-close').onclick();
   assert.equal(first.dialog.open, false);
   assert.equal(JSON.parse(first.store.getItem('sam_workout_log'))[0].name, 'Mine', 'dismissing leaves device data alone');
   const second = await visit(raw);
@@ -189,6 +195,8 @@ test('login prompt opens when logged out, can be dismissed, and never interrupts
   assert.equal(resumed.dialog.shown, 1, 'coming back from the email app returns to the code step');
   assert.equal(resumed.el('account-sent-to').textContent, 'a@example.com');
   assert.equal(resumed.el('account-code-step').hidden, false);
+  resumed.el('account-close').onclick();
+  assert.equal((await visit(waiting)).dialog.shown, 0, 'closing the code step is remembered too');
   waiting.set('workout_code_sent', JSON.stringify({ email: 'a@example.com', at: Date.now() - 11 * 60000 }));
   assert.equal((await visit(waiting)).dialog.shown, 0, 'an old code step is dropped');
   assert.equal((await visit(new Map(), { active: true })).dialog.shown, 0);
