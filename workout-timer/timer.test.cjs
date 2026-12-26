@@ -17,7 +17,7 @@ function timer() {
   const element = id => {
     if (!elements.has(id)) elements.set(id, {
       value: id === 'round-rest' ? '7' : '', style: {}, textContent: '', innerHTML: '',
-      classList: { add() {}, remove() {}, toggle() {} }
+      classList: { add() {}, remove() {}, toggle() {} }, showModal() { this.open = true; }, close() { this.open = false; }
     });
     return elements.get(id);
   };
@@ -48,27 +48,38 @@ function timer() {
   vm.runInContext(script, context);
   const run = source => vm.runInContext(source, context);
   run(`exercises = [
-    { id: 1, name: 'First', work: 5, rest: 3, sets: 2 },
-    { id: 2, name: 'Second', work: 6, rest: 4, sets: 1 }
-  ]; nextExerciseId = 3;`);
+    { id: 1, name: 'First', work: 5, sets: 2 },
+    { id: 2, name: 'Rest', kind: 'rest', work: 3 },
+    { id: 3, name: 'Second', work: 6, sets: 1 },
+    { id: 4, name: 'Rest', kind: 'rest', work: 4 }
+  ]; nextExerciseId = 5;`);
   return { run, audio, blobs, element };
 }
 
-test('rest modes and unequal sets skip the final rest', () => {
+test('workouts saved with rest modes become rest rows that play the same', () => {
   const { run } = timer();
-  for (const [mode, expected] of [
-    ['exercise', ['First:5', 'First:3', 'Second:6', 'Second:4', 'First:5']],
-    ['round', ['First:5', 'Second:6', 'Rest:7', 'First:5']],
-    ['none', ['First:5', 'Second:6', 'First:5']]
+  for (const [mode, expected, rows] of [
+    ['exercise', ['First:5', 'Rest:3', 'Second:6', 'Rest:4', 'First:5'], ['First', 'Rest', 'Second', 'Rest']],
+    ['round', ['First:5', 'Second:6', 'Rest:7', 'First:5'], ['First', 'Second']],
+    ['none', ['First:5', 'Second:6', 'First:5'], ['First', 'Second']]
   ]) {
-    run(`restMode = '${mode}'; buildQueue();`);
+    run(`loadWorkout({ name: 'Old', restMode: '${mode}', roundRest: 7, exercises: [
+      { name: 'First', work: 5, rest: 3, sets: 2 }, { name: 'Second', work: 6, rest: 4, sets: 1 }] }, false); buildQueue();`);
+    assert.deepEqual(JSON.parse(run('JSON.stringify(queue.map(p => p.name + ":" + p.duration))')), expected);
+    assert.deepEqual(JSON.parse(run('JSON.stringify(exercises.map(e => e.name))')), rows);
+    // Saving and loading again must not change it.
+    run(`loadWorkout({ name: 'Old', restMode: 'round', roundRest, exercises: getCurrentWorkoutSnapshot() }, false); buildQueue();`);
     assert.deepEqual(JSON.parse(run('JSON.stringify(queue.map(p => p.name + ":" + p.duration))')), expected);
   }
+  run(`loadWorkout({ name: 'Even', restMode: 'exercise', exercises: [
+    { name: 'A', work: 20, rest: 5, sets: 2 }, { name: 'B', work: 20, rest: 9, sets: 2 }] }, false); buildQueue();`);
+  assert.equal(run('roundRest'), 9, 'the last rest of each round is the break between rounds');
+  assert.deepEqual(JSON.parse(run('JSON.stringify(queue.map(p => p.duration))')), [20, 5, 20, 9, 20, 5, 20]);
 });
 
 test('one WAV contains countdown, work, rest and completion sounds without JS callbacks', async () => {
   const { run, blobs } = timer();
-  run(`restMode = 'exercise'; buildQueue(); prepareWorkoutAudio();`);
+  run(`buildQueue(); prepareWorkoutAudio();`);
   assert.equal(blobs.size, 1);
   const data = Buffer.from(await [...blobs.values()][0].arrayBuffer());
   assert.equal(data.toString('ascii', 0, 4), 'RIFF');
@@ -96,7 +107,7 @@ test('one WAV contains countdown, work, rest and completion sounds without JS ca
 
 test('display catches up from media position across multiple background phases', () => {
   const { run, audio, element } = timer();
-  run("restMode = 'exercise'; buildQueue(); prepareWorkoutAudio(); workoutActive = true;");
+  run("buildQueue(); prepareWorkoutAudio(); workoutActive = true;");
   audio.currentTime = 14.25;
   run('syncAudioDisplay()');
   assert.equal(element('phase').textContent, 'work');
@@ -123,7 +134,7 @@ test('restart exercise from rest seeks to preceding work; stop releases its trac
 
 test('next exercise skips rests, follows the media position, and preserves pause', () => {
   const { run, audio, element } = timer();
-  run("restMode = 'exercise'; buildQueue(); prepareWorkoutAudio(); workoutActive = true;");
+  run("buildQueue(); prepareWorkoutAudio(); workoutActive = true;");
   audio.currentTime = 7;
   audio.paused = false;
   run('skipToNextExercise()');
@@ -170,7 +181,6 @@ test('full-body workout is available alongside saved workouts with three timed r
   const phases = JSON.parse(run('JSON.stringify(queue)'));
   const names = ['Rows', 'Cleans', 'Swings', 'Goblet squats', 'Bicep curls',
     'Tricep extensions', 'Pullovers', 'Alternating halos', 'Pushups'];
-  assert.equal(run('restMode'), 'round');
   assert.equal(phases.filter(p => p.type === 'work').length, 27);
   assert.equal(phases.reduce((total, p) => total + p.duration, 0), 660);
   for (let round = 1; round <= 3; round++) {
@@ -184,35 +194,35 @@ test('full-body workout is available alongside saved workouts with three timed r
   assert.equal(run('getDefaultWorkoutName()'), '');
 });
 
-test('saved workout rest settings restore while older workouts retain current settings', () => {
+test('saved workout rest settings restore while older workouts use the old settings', () => {
   const { run, element } = timer();
   run(`loadWorkout({ name: 'Saved circuit', restMode: 'round', roundRest: 45,
     exercises: [{ name: 'Squats', work: 20, rest: 0, sets: 3 }] }, false);`);
-  assert.equal(run('restMode'), 'round');
-  assert.equal(Number(element('round-rest').value), 45);
-  run(`loadWorkout({ name: 'Older workout',
+  assert.equal(run('roundRest'), 45);
+  assert.equal(element('round-rest-text').textContent, '45 s');
+  run(`localStorage.setItem('sam_rest_mode', 'round'); localStorage.setItem('sam_round_rest', '35');
+    loadWorkout({ name: 'Older workout',
     exercises: [{ name: 'Press', work: 30, rest: 15, sets: 4 }] }, false);`);
-  assert.equal(run('restMode'), 'round');
-  assert.equal(Number(element('round-rest').value), 45);
+  assert.equal(run('roundRest'), 35);
 });
 
 test('quick insertion places exercises and timed rests at the requested position', () => {
   const { run } = timer();
-  run(`insertEntry(0, 'above'); insertEntry(2, 'below', 'rest');`);
+  run(`exercises = exercises.filter(e => e.kind !== 'rest'); insertEntry(0, 'above'); insertEntry(2, 'below', 'rest');`);
   assert.deepEqual(JSON.parse(run('JSON.stringify(exercises.map(e => e.name))')),
     ['', 'First', 'Second', 'Rest']);
   assert.equal(run('new Set(exercises.map(e => e.id)).size'), 4);
   assert.equal(run('exercises[0].work'), 5);
   assert.equal(run('exercises[0].sets'), 2);
   assert.equal(run('exercises[3].sets'), 1);
-  run(`insertEntry(1, 'below', 'rest'); restMode = 'none'; buildQueue();`);
+  run(`insertEntry(1, 'below', 'rest'); buildQueue();`);
   const phases = JSON.parse(run('JSON.stringify(queue)'));
   assert.equal(phases[2].type, 'rest');
-  assert.equal(phases[2].duration, 30);
-  assert.equal(phases.filter(p => p.type === 'rest').length, 3);
+  assert.equal(phases[2].duration, 15);
+  assert.equal(phases.filter(p => p.type === 'rest').length, 2, 'a rest at the very end is left out');
   run(`const snapshot = getCurrentWorkoutSnapshot();
     loadWorkout({name: 'Rest circuit', exercises: snapshot}, false); buildQueue();`);
-  assert.equal(run('queue.filter(p => p.type === "rest").length'), 3);
+  assert.equal(run('queue.filter(p => p.type === "rest").length'), 2);
 });
 
 test('recent pills show completed unique routines newest first and keep rest settings', () => {
@@ -228,8 +238,7 @@ test('recent pills show completed unique routines newest first and keep rest set
   assert.match(element('recent-pills').innerHTML, /Load recent workout: Rows/);
   run('loadWorkout(getRecentWorkouts()[0], false); buildQueue();');
   assert.equal(run('exercises[0].name'), 'Rows');
-  assert.equal(run('restMode'), 'round');
-  assert.equal(run('getRoundRest()'), 60);
+  assert.equal(run('roundRest'), 60);
   run('localStorage.setItem(DB_KEY, "[]"); renderRecentWorkouts();');
   assert.equal(element('recent-workouts').hidden, true);
 });
@@ -251,10 +260,9 @@ test('update appears after editing and replaces the loaded saved workout in plac
   assert.equal(run('getSavedWorkouts().length'), 2);
   assert.equal(run('exercises[0].work'), 50);
   assert.equal(run('getSavedWorkouts()[0].name'), 'Other routine');
-  assert.equal(run('restMode'), 'round');
 });
 
-test('editing Pushups rest replaces the old 60s round setting in the timer and audio', () => {
+test('changing the round break replaces the old 60s round setting in the timer and audio', () => {
   const { run, element } = timer();
   run(`loadWorkout({ name: 'Full-body kettlebell circuit', restMode: 'round', roundRest: 60,
     exercises: [
@@ -263,7 +271,7 @@ test('editing Pushups rest replaces the old 60s round setting in the timer and a
       {name:'Rest',kind:'rest',work:30,rest:0,sets:4}, {name:'Bicep curls',work:20,rest:0,sets:4},
       {name:'Tricep extensions',work:20,rest:0,sets:4}, {name:'Pullovers',work:20,rest:0,sets:4},
       {name:'Alternating halos',work:20,rest:0,sets:4}, {name:'Pushups',work:20,rest:30,sets:4}
-    ]}, false); editExerciseRest(9, 30); buildQueue(); prepareWorkoutAudio();`);
+    ]}, false); setRoundRest(30); buildQueue(); prepareWorkoutAudio();`);
   const phases = JSON.parse(run('JSON.stringify(queue)'));
   const boundaries = phases.map((phase,i) => phase.name === 'Pushups' ? phases[i+1] : null).filter(Boolean);
   assert.equal(boundaries.length, 3);
@@ -272,44 +280,33 @@ test('editing Pushups rest replaces the old 60s round setting in the timer and a
   assert.equal(phases.reduce((sum,p) => sum + p.duration,0), 970);
   assert.match(element('total-time').innerHTML, /16:10/);
   assert.equal(run('timeline.at(-1).end'), 975); // Includes the 5-second lead-in.
-  assert.equal(run('getRoundRest()'), 30);
+  assert.equal(run('roundRest'), 30);
 });
 
-test('final-row and round-rest edits stay linked, including zero, and save consistently', () => {
+test('the row editor changes values, moves rows, and rests follow the exercise above', () => {
   const { run, element } = timer();
-  run(`loadWorkout(BUILT_IN_WORKOUTS[0], false);
-    const restTestRows = exercises.map(ex => {
-      const fields = [ex.name,ex.work,ex.rest,ex.sets].map(value => ({value, classList:{toggle(){}}}));
-      return {querySelectorAll:()=>fields};
-    });
-    document.querySelectorAll = selector => selector === '.exercise-row' ? restTestRows : [];
-    refreshRestInputs();`);
-  assert.equal(run('restTestRows[0].querySelectorAll()[2].readOnly'), true);
-  assert.equal(run('restTestRows[8].querySelectorAll()[2].readOnly'), false);
-  run(`restTestRows[8].querySelectorAll()[2].value = 30; editExerciseRest(8,30); buildQueue();`);
-  assert.equal(Number(element('round-rest').value), 30);
-  assert.equal(run('exercises[8].rest'), 30);
-  assert.equal(run('queue.filter(p=>p.type === "rest").every(p=>p.duration===30)'), true);
-  element('round-rest').value = 45;
-  run('saveRoundRest();');
-  assert.equal(run('restTestRows[8].querySelectorAll()[2].value'),45);
-  run(`restTestRows[8].querySelectorAll()[2].value = 0; editExerciseRest(8,0); buildQueue();`);
-  assert.equal(run('queue.filter(p=>p.type === "rest").length'),0);
-  run(`showToast = () => {}; updateLoadedWorkout(); document.querySelectorAll = () => [];
+  run(`loadWorkout(BUILT_IN_WORKOUTS[0], false); insertEntry(0, 'below', 'rest');`);
+  assert.equal(run('exercises[editingIndex()].kind'), 'rest');
+  assert.equal(element('row-sets-field').hidden, true);
+  run(`editRow('work', '25'); openRow(exercises[0].id); editRow('sets', '2');`);
+  assert.equal(run('exercises[1].work'), 25);
+  assert.equal(run('exercises[1].sets'), 2);
+  run('moveRow(1)');
+  assert.equal(run('exercises[1].name'), 'Rows');
+  assert.equal(run('editingIndex()'), 1);
+  run(`setRoundRest('0'); buildQueue(); showToast = () => {}; updateLoadedWorkout();
     loadWorkout(getSavedWorkouts()[0], false); buildQueue();`);
-  assert.equal(run('getRoundRest()'),0);
-  assert.equal(run('queue.filter(p=>p.type === "rest").length'),0);
+  assert.equal(run('roundRest'), 0);
+  assert.equal(run('exercises[0].work'), 25);
 });
 
-test('new visitors start on the kettlebell circuit without changing saved rest settings', () => {
+test('new visitors start on the kettlebell circuit whatever the old rest setting was', () => {
   const { run, element } = timer();
-  run("WorkoutStore.setItem(REST_MODE_KEY, 'exercise'); loadStartingWorkout(); buildQueue();");
+  run("WorkoutStore.setItem(OLD_REST_MODE_KEY, 'exercise'); loadStartingWorkout(); buildQueue();");
   assert.equal(run('loadedWorkoutName'), 'Full-body kettlebell circuit');
   const work = JSON.parse(run('JSON.stringify(exercises.map(e => e.name))'));
   assert.ok(work.includes('Cleans') && work.includes('Goblet squats'));
   assert.equal(run('queue.reduce((total, phase) => total + phase.duration, 0)'), 660);
-  assert.equal(run('restMode'), 'round');
-  assert.equal(run('WorkoutStore.getItem(REST_MODE_KEY)'), 'exercise');
 });
 
 test('a default the person picked still wins, and tennis keeps its own rests', () => {
@@ -318,8 +315,9 @@ test('a default the person picked still wins, and tennis keeps its own rests', (
     WorkoutStore.setItem(DEFAULT_WORKOUT_KEY, 'Mine'); loadStartingWorkout();`);
   assert.equal(run('loadedWorkoutName'), 'Mine');
   run("showToast = () => {}; selectWorkout('full-body'); selectWorkout('tennis');");
-  assert.equal(run('restMode'), 'exercise');
-  assert.equal(run('exercises.length'), 8);
+  assert.equal(run("exercises.filter(e => e.kind !== 'rest').length"), 8);
+  assert.equal(run("exercises.filter(e => e.kind === 'rest').length"), 4);
+  assert.equal(run('roundRest'), 15);
 });
 
 test('music mode beeps over other audio, follows the wall clock and never uses a media track', () => {
@@ -335,7 +333,7 @@ test('music mode beeps over other audio, follows the wall clock and never uses a
     };
     navigator.audioSession = { type: 'auto' };
     localStorage.setItem(MUSIC_MODE_KEY, 'on');
-    restMode = 'exercise'; workoutActive = true; buildQueue(); prepareWorkoutAudio(); playWorkoutAudio();
+    workoutActive = true; buildQueue(); prepareWorkoutAudio(); playWorkoutAudio();
     globalThis.advance = seconds => { for (let i = 0; i < seconds * 10; i++) { now += 100; ticks.at(-1)(); } };
   `);
   assert.equal(run('navigator.audioSession.type'), 'ambient');
