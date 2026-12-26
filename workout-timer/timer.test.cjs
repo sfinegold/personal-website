@@ -7,7 +7,7 @@ const path = require('node:path');
 function timer() {
   const elements = new Map();
   const blobs = new Map();
-  const storage = new Map();
+  const storage = new Map([['workout_music_mode', 'off']]);
   const audio = {
     paused: true, currentTime: 0, ended: false,
     pause() { this.paused = true; },
@@ -320,4 +320,42 @@ test('a default the person picked still wins, and tennis keeps its own rests', (
   run("showToast = () => {}; selectWorkout('full-body'); selectWorkout('tennis');");
   assert.equal(run('restMode'), 'exercise');
   assert.equal(run('exercises.length'), 8);
+});
+
+test('music mode beeps over other audio, follows the wall clock and never uses a media track', () => {
+  const { run, audio, blobs, element } = timer();
+  run(`
+    globalThis.now = 1000; globalThis.beeps = []; globalThis.stopped = 0; globalThis.ticks = [];
+    Date.now = () => now; setInterval = fn => { ticks.push(fn); return 1; }; clearInterval = () => {};
+    window.AudioContext = class {
+      constructor() { this.state = 'running'; this.destination = {}; }
+      get currentTime() { return now / 1000; }
+      createOscillator() { return { frequency: {}, connect() {}, start: at => beeps.push(at - now / 1000 + musicPlayer.currentTime), stop: at => { if (at === undefined) stopped++; } }; }
+      createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {} }; }
+    };
+    navigator.audioSession = { type: 'auto' };
+    localStorage.setItem(MUSIC_MODE_KEY, 'on');
+    restMode = 'exercise'; workoutActive = true; buildQueue(); prepareWorkoutAudio(); playWorkoutAudio();
+    globalThis.advance = seconds => { for (let i = 0; i < seconds * 10; i++) { now += 100; ticks.at(-1)(); } };
+  `);
+  assert.equal(run('navigator.audioSession.type'), 'ambient');
+  assert.equal(blobs.size, 0);
+  assert.equal(audio.paused, true);
+  run('advance(5.5)');
+  assert.equal(element('phase').textContent, 'work');
+  assert.deepEqual(JSON.parse(run('JSON.stringify(beeps.slice(0, 4).map(t => +t.toFixed(2)))')), [2, 3, 4, 5]);
+  // Pause holds the clock and Resume carries on from the same place.
+  run('togglePause(); now += 60000;');
+  assert.equal(run('paused'), true);
+  assert.equal(run('Math.round(musicPlayer.currentTime * 10)'), 55);
+  run('togglePause(); beeps.length = 0; skipToNextExercise(); advance(0.2)');
+  assert.equal(element('current-name').textContent, 'Second');
+  assert.equal(run('beeps.length'), 1);
+  // Returning after the page was hidden catches up without a burst of old beeps.
+  run('beeps.length = 0; now += 8000; ticks.at(-1)();');
+  assert.ok(run('beeps.length') <= 2);
+  assert.equal(element('phase').textContent, 'rest');
+  run('globalThis.finished = 0; finishWorkout = () => { finished++; workoutActive = false; releaseWorkoutAudio(); }; now += 600000; ticks.at(-1)();');
+  assert.equal(run('finished'), 1);
+  assert.equal(run('musicPlayer.paused'), true);
 });
