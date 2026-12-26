@@ -34,7 +34,8 @@ function timer() {
     navigator: { mediaSession: { setActionHandler() {} } },
     localStorage: {
       getItem: key => storage.get(key) ?? null,
-      setItem: (key, value) => storage.set(key, String(value))
+      setItem: (key, value) => storage.set(key, String(value)),
+      removeItem: key => storage.delete(key)
     },
     window: { addEventListener() {} },
     // Rendering audio must not depend on ANY JavaScript timer.
@@ -309,15 +310,31 @@ test('new visitors start on the kettlebell circuit whatever the old rest setting
   assert.equal(run('queue.reduce((total, phase) => total + phase.duration, 0)'), 660);
 });
 
-test('a default the person picked still wins, and tennis keeps its own rests', () => {
+test('a default the person picked still wins', () => {
   const { run } = timer();
   run(`WorkoutStore.setItem(SAVED_WORKOUTS_KEY, JSON.stringify([{ name: 'Mine', exercises: [{ name: 'Press', work: 30, rest: 15, sets: 4 }] }]));
     WorkoutStore.setItem(DEFAULT_WORKOUT_KEY, 'Mine'); loadStartingWorkout();`);
   assert.equal(run('loadedWorkoutName'), 'Mine');
-  run("showToast = () => {}; selectWorkout('full-body'); selectWorkout('tennis');");
-  assert.equal(run("exercises.filter(e => e.kind !== 'rest').length"), 8);
-  assert.equal(run("exercises.filter(e => e.kind === 'rest').length"), 4);
-  assert.equal(run('roundRest'), 15);
+});
+
+test('deleting all but the full-body circuit keeps history and its saved copy, and can be undone', () => {
+  const { run } = timer();
+  const names = () => JSON.parse(run('JSON.stringify(getSavedWorkouts().map(w => w.name))'));
+  run(`showToast = () => {}; globalThis.asked = ''; confirm = text => { asked = text; return false; };
+    const saved = name => ({ name, exercises: [{ name: 'Press', work: 30, rest: 15, sets: 4 }] });
+    WorkoutStore.setItem(DB_KEY, '[{"id":1}]');
+    WorkoutStore.setItem(SAVED_WORKOUTS_KEY, JSON.stringify(['Legs', 'Full-body kettlebell circuit', 'Tennis workout'].map(saved)));
+    WorkoutStore.setItem(DEFAULT_WORKOUT_KEY, 'Legs'); deleteOtherWorkouts();`);
+  assert.equal(names().length, 3, 'nothing goes without a yes');
+  assert.match(run('asked'), /Legs\nTennis workout/);
+  run('confirm = () => true; deleteOtherWorkouts();');
+  assert.deepEqual(names(), ['Full-body kettlebell circuit']);
+  assert.equal(run('getDefaultWorkoutName()'), '');
+  assert.equal(run('loadedWorkoutName'), 'Full-body kettlebell circuit');
+  assert.equal(run('getWorkoutLog().length'), 1);
+  run('undoDeleteOthers()');
+  assert.deepEqual(names().sort(), ['Full-body kettlebell circuit', 'Legs', 'Tennis workout']);
+  assert.equal(run('getDefaultWorkoutName()'), 'Legs');
 });
 
 test('music mode beeps over other audio, follows the wall clock and never uses a media track', () => {
@@ -356,4 +373,32 @@ test('music mode beeps over other audio, follows the wall clock and never uses a
   run('globalThis.finished = 0; finishWorkout = () => { finished++; workoutActive = false; releaseWorkoutAudio(); }; now += 600000; ticks.at(-1)();');
   assert.equal(run('finished'), 1);
   assert.equal(run('musicPlayer.paused'), true);
+});
+
+test('music mode warns when the phone stops the sound, and a tap brings the beeps back', () => {
+  const { run } = timer();
+  run(`
+    globalThis.now = 1000; globalThis.made = 0; globalThis.beeps = 0; globalThis.ticks = []; globalThis.toasts = [];
+    Date.now = () => now; setInterval = fn => { ticks.push(fn); return 1; }; clearInterval = () => {};
+    document.visibilityState = 'visible'; showToast = text => toasts.push(text);
+    window.AudioContext = class {
+      constructor() { made++; this.state = 'running'; this.destination = {}; this.frozen = null; }
+      get currentTime() { return this.frozen ?? now / 1000; }
+      close() {} resume() {}
+      createOscillator() { return { frequency: {}, connect() {}, start() { beeps++; }, stop() {} }; }
+      createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {} }; }
+    };
+    localStorage.setItem(MUSIC_MODE_KEY, 'on');
+    workoutActive = true; buildQueue(); prepareWorkoutAudio(); playWorkoutAudio();
+    globalThis.advance = seconds => { for (let i = 0; i < seconds * 10; i++) { now += 100; ticks.at(-1)(); } };
+    advance(1); musicPlayer.context.frozen = 1; beeps = 0; advance(1);
+  `);
+  assert.equal(run('toasts.length'), 0);
+  run('advance(2)');
+  assert.equal(run('toasts.length'), 1, 'one warning although the state still says running');
+  assert.equal(run('beeps'), 0);
+  run('musicPlayer.unlock(); advance(3)');
+  assert.equal(run('made'), 2);
+  assert.ok(run('beeps') > 0);
+  assert.equal(run('toasts.length'), 1);
 });

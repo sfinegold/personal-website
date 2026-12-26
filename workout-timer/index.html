@@ -55,6 +55,7 @@
     .row-open .chevron { color: var(--accent); }
     .row-dialog { width: min(480px, calc(100% - 28px)); max-height: calc(100dvh - 24px); margin: auto; padding: 20px; overflow-y: auto; color: var(--text); background: white; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 20px 80px #15243b30; }
     .row-dialog::backdrop { background: #15243b60; }
+    .row-dialog h2:focus { outline: none; }
     .row-dialog h2 { margin-bottom: 14px; color: var(--muted); font-size: .85rem; font-weight: 500; }
     .exercise-fields { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 14px; }
     .exercise-fields label { color: var(--muted); font-size: .85rem; }
@@ -97,6 +98,7 @@
     .btn-stop { background: rgba(255, 132, 113, .09); color: var(--danger); border-color: rgba(255, 132, 113, .25); }
     .btn-go, .btn-restart-round { width: 100%; margin-top: 16px; }
     .btn-go { font-size: 1.1rem; padding: 17px; }
+    .silent-note { margin-top: 12px; color: var(--muted); font-size: .85rem; }
     .btn-restart-round { background: transparent; color: var(--muted); }
     .exercise-nav { display: flex; gap: 8px; margin-top: 16px; }
     .exercise-nav .btn { flex: 1; width: auto; margin-top: 0; }
@@ -107,6 +109,8 @@
     .saved-list.open { display: block; }
     .saved-actions { display: flex; gap: 8px; margin-top: 10px; }
     .saved-action-btn { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--muted); cursor: pointer; font: 500 .8rem 'DM Sans', sans-serif; padding: 10px 12px; }
+    .saved-actions [hidden] { display: none; }
+    .saved-action-btn.danger { color: var(--danger); }
     .saved-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border-bottom: 1px solid var(--line); font-size: .83rem; cursor: pointer; }
     .saved-item:last-child { border-bottom: 0; }
     .saved-item:hover { background: var(--surface-raised); }
@@ -233,7 +237,6 @@
       <div class="pick"><span id="workout-picker-name">Full-body kettlebell circuit</span><i class="chevron" aria-hidden="true"></i>
       <select id="workout-picker" onchange="selectWorkout(this.value); showPickedWorkout()">
         <option value="full-body">Full-body kettlebell circuit</option>
-        <option value="tennis">Tennis workout</option>
         <option value="rehab">Shoulder Rehab</option>
       </select></div>
     </div>
@@ -266,6 +269,10 @@
           <button class="saved-action-btn" onclick="saveCurrentWorkoutSet()">Save as new workout</button>
         </div>
         <div class="saved-list" id="saved-workout-list"></div>
+        <div class="saved-actions">
+          <button class="saved-action-btn danger" id="delete-others" onclick="deleteOtherWorkouts()" hidden>Delete all but the full-body circuit</button>
+          <button class="saved-action-btn" id="undo-delete" onclick="undoDeleteOthers()" hidden>Undo delete</button>
+        </div>
       </div>
       <div class="saved-section">
         <button class="saved-toggle" onclick="toggleSavedList()">
@@ -298,6 +305,7 @@
       <div class="countdown" id="countdown">30</div>
       <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
       <button class="btn btn-go" id="go-btn" onclick="goPressed()" style="display:none;">Go</button>
+      <p class="silent-note" id="silent-note" hidden>Turn silent mode off to hear the beeps</p>
       <div class="exercise-nav" id="exercise-nav" style="display:none;">
         <button class="btn btn-restart-round" id="restart-round-btn" onclick="restartExercise()">Restart exercise</button>
         <button class="btn btn-next" id="next-exercise-btn" onclick="skipToNextExercise()">Next exercise</button>
@@ -361,7 +369,8 @@
   </div>
 
   <dialog class="row-dialog" id="row-dialog" aria-labelledby="row-title" onclick="if (event.target === this) this.close()" onclose="editingId = null">
-    <h2 id="row-title"></h2>
+    <!-- Takes the first focus. A focused dropdown opens by itself on iPhone. -->
+    <h2 id="row-title" tabindex="-1" autofocus></h2>
     <div class="pick" id="row-name-pick"><span id="row-name-text"></span><i class="chevron" aria-hidden="true"></i><select id="row-name" aria-label="Exercise name" onchange="pickName(this.value)"></select></div>
     <div class="exercise-fields">
       <label><span id="row-work-label">Work</span><select class="field" id="row-work" onchange="editRow('work', this.value)"></select></label>
@@ -590,6 +599,7 @@
     const musicModeOn = () => localStorage.getItem(MUSIC_MODE_KEY) !== 'off';
     const musicPlayer = {
       paused: true, cues: [], duration: 0, offset: 0, startedAt: 0, ticker: null, context: null, live: [],
+      clock: -1, stuckSince: 0, warned: false,
       get currentTime() { return this.paused ? this.offset : this.offset + (Date.now() - this.startedAt) / 1000; },
       set currentTime(seconds) {
         this.silence();
@@ -605,9 +615,7 @@
       },
       play() {
         try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch {}
-        const Context = window.AudioContext || window.webkitAudioContext;
-        if (!this.context && Context) this.context = new Context();
-        this.wake();
+        this.unlock();
         if (!this.paused) return;
         this.startedAt = Date.now();
         this.paused = false;
@@ -625,6 +633,24 @@
         this.cues.forEach(cue => { cue.done = cue.at < this.offset - .05; });
         if (workoutActive) setPlaybackState(true);
       },
+      // Phones can leave the sound stopped after a visit to another app, and only a tap
+      // may start it again. Called from taps.
+      unlock() {
+        const Context = window.AudioContext || window.webkitAudioContext;
+        if (this.context && this.stuckSince) { this.context.close?.()?.catch?.(() => {}); this.context = null; this.live = []; }
+        if (!this.context && Context) this.context = new Context();
+        this.stuckSince = 0; this.warned = false; this.clock = -1;
+        this.wake();
+      },
+      // The state alone is not enough: iPhones can say "running" while the clock stands still.
+      soundWorks() {
+        if (!this.context) return false;
+        const works = this.context.state === 'running' && this.context.currentTime !== this.clock;
+        this.clock = this.context.currentTime;
+        if (works) this.stuckSince = 0;
+        else this.stuckSince ||= Date.now();
+        return works;
+      },
       wake() { if (this.context && this.context.state !== 'running') this.context.resume()?.catch?.(() => {}); },
       silence() {
         this.live.forEach(sound => { try { sound.stop(); } catch {} });
@@ -633,20 +659,27 @@
       tick() {
         if (this.paused) return;
         const time = this.currentTime;
-        if (this.context?.state === 'running') {
+        if (this.soundWorks()) {
           // Line beeps up slightly early so a slow timer cannot make them late.
           this.cues.forEach(cue => {
             if (cue.done || cue.at > time + 1.5) return;
             cue.done = true;
             if (cue.at >= time - .3) this.beep(cue, this.context.currentTime + Math.max(0, cue.at - time));
           });
-        } else this.wake();
+        } else {
+          this.wake();
+          if (this.context && !this.warned && document.visibilityState === 'visible' && Date.now() - this.stuckSince > 1500) {
+            this.warned = true;
+            showToast('Tap the screen to turn the beeps back on.');
+          }
+        }
         syncAudioDisplay();
         if (time >= this.duration && workoutActive) finishWorkout();
       },
       beep({ frequency, duration }, at) {
         const sound = this.context.createOscillator();
         const volume = this.context.createGain();
+        sound.type = 'square'; // Its overtones stay audible over music.
         sound.frequency.value = frequency;
         volume.gain.setValueAtTime(0, at);
         volume.gain.linearRampToValueAtTime(.8, at + .008);
@@ -665,7 +698,7 @@
       const on = musicModeOn();
       document.getElementById('music-mode').checked = on;
       document.getElementById('music-hint').textContent = on
-        ? 'Beeps play over your music. Keep this screen open, and turn silent mode off to hear them.'
+        ? 'Beeps play over your music. Silent mode mutes them. Keep this screen open.'
         : 'Beeps keep going when you lock your phone or switch apps, but your music stops.';
     }
 
@@ -677,6 +710,12 @@
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && player === musicPlayer) musicPlayer.tick();
     });
+
+    for (const type of ['touchend', 'click']) {
+      document.addEventListener(type, () => {
+        if (player === musicPlayer && !musicPlayer.paused && musicPlayer.stuckSince) musicPlayer.unlock();
+      });
+    }
 
     function prepareWorkoutAudio() {
       releaseWorkoutAudio();
@@ -927,7 +966,7 @@
 
     // Names used before: in this workout, the library, saved exercises and the history.
     function exerciseNames() {
-      const lists = [exercises, ...BUILT_IN_WORKOUTS.map(w => w.exercises), TENNIS_EXERCISES, getSavedExercises(),
+      const lists = [exercises, ...BUILT_IN_WORKOUTS.map(w => w.exercises), getSavedExercises(),
         ...getSavedWorkouts().map(w => w.exercises), ...getWorkoutLog().map(entry => entry.exercises)];
       const names = lists.flatMap(list => (list || []).filter(ex => ex.kind !== 'rest').map(ex => ex.name)).filter(Boolean);
       return [...new Set(names)].sort((a, b) => a.localeCompare(b));
@@ -1080,13 +1119,6 @@
         .map(name => ({ name, work: 20, rest: 0, sets: 3 }))
     }];
 
-    const TENNIS_EXERCISES = [
-      ['KB Rot. Press (L)', 20, 0, 4], ['KB Rot. Press (R)', 20, 15, 4],
-      ['KB Single-Leg RDL (L)', 20, 0, 4], ['KB Single-Leg RDL (R)', 20, 20, 4],
-      ['KB Half-Kneel Chop (L)', 15, 0, 4], ['KB Half-Kneel Chop (R)', 15, 15, 4],
-      ['KB Goblet Squat Hold', 40, 20, 4], ['Dead Bugs', 45, 15, 4]
-    ].map(([name, work, rest, sets]) => ({ name, work, rest, sets }));
-
     function getSavedWorkouts() {
       try { return JSON.parse(WorkoutStore.getItem(SAVED_WORKOUTS_KEY)) || []; }
       catch { return []; }
@@ -1227,8 +1259,6 @@
       const picker = document.getElementById('workout-picker');
       if (picker) {
         renderWorkoutPicker();
-        picker.value = getSavedWorkouts().some(w => w.name === workout.name) ? 'saved:' + workout.name
-          : workout.name === 'Full-body kettlebell circuit' ? 'full-body' : workout.name === 'Tennis workout' ? 'tennis' : 'current';
         showPickedWorkout();
       }
       if (showLoadedToast) showToast(`Loaded "${workout.name}"`);
@@ -1270,6 +1300,38 @@
       if (removed) showToast(`Deleted "${removed.name}"`);
     }
 
+    // The deleted workouts stay on this device so that they can be put back.
+    const DELETED_WORKOUTS_KEY = 'workout_deleted_workouts';
+    const otherWorkouts = () => getSavedWorkouts().filter(w => w.name !== BUILT_IN_WORKOUTS[0].name);
+
+    function getDeletedWorkouts() {
+      try { return JSON.parse(localStorage.getItem(DELETED_WORKOUTS_KEY)); } catch { return null; }
+    }
+
+    function deleteOtherWorkouts() {
+      const others = otherWorkouts();
+      if (!others.length || !confirm(`Delete ${others.length} saved workouts?\n\n${others.map(w => w.name).join('\n')}\n\nYour history stays.`)) return;
+      localStorage.setItem(DELETED_WORKOUTS_KEY, JSON.stringify({ workouts: others, default: getDefaultWorkoutName() }));
+      WorkoutStore.setItem(SAVED_WORKOUTS_KEY, JSON.stringify(getSavedWorkouts().filter(w => w.name === BUILT_IN_WORKOUTS[0].name)));
+      if (others.some(w => w.name === getDefaultWorkoutName())) WorkoutStore.removeItem(DEFAULT_WORKOUT_KEY);
+      loadWorkoutOption(0, false);
+      renderSavedWorkoutList();
+      showToast(`Deleted ${others.length} workouts`);
+    }
+
+    function undoDeleteOthers() {
+      const deleted = getDeletedWorkouts();
+      if (!deleted) return;
+      const saved = getSavedWorkouts();
+      const back = deleted.workouts.filter(w => !saved.some(s => s.name.toLowerCase() === w.name.toLowerCase()));
+      WorkoutStore.setItem(SAVED_WORKOUTS_KEY, JSON.stringify([...saved, ...back]));
+      if (deleted.default && !getDefaultWorkoutName()) WorkoutStore.setItem(DEFAULT_WORKOUT_KEY, deleted.default);
+      localStorage.removeItem(DELETED_WORKOUTS_KEY);
+      renderSavedWorkoutList();
+      renderWorkoutPicker();
+      showToast(`Put back ${back.length} workouts`);
+    }
+
     function toggleSavedWorkoutList() {
       const list = document.getElementById('saved-workout-list');
       const arrow = document.getElementById('saved-workout-arrow');
@@ -1279,6 +1341,8 @@
     }
 
     function renderSavedWorkoutList() {
+      document.getElementById('delete-others').hidden = !otherWorkouts().length;
+      document.getElementById('undo-delete').hidden = !getDeletedWorkouts();
       const saved = getSavedWorkouts();
       const list = document.getElementById('saved-workout-list');
       const defaultWorkoutName = getDefaultWorkoutName();
@@ -1367,6 +1431,7 @@
       document.getElementById('countdown').textContent = '—';
       document.getElementById('progress').style.width = '0%';
       document.getElementById('go-btn').style.display = 'block';
+      document.getElementById('silent-note').hidden = !musicModeOn();
       // Keep Stop and Restart available while waiting for Go.
       document.getElementById('timer-btns').style.display = 'flex';
       document.getElementById('pause-btn').style.display = 'none';
@@ -1378,6 +1443,7 @@
     function goPressed() {
       prepareWorkoutAudio();
       document.getElementById('go-btn').style.display = 'none';
+      document.getElementById('silent-note').hidden = true;
       document.getElementById('pause-btn').style.display = '';
       syncAudioDisplay();
       // Called synchronously from the tap so mobile autoplay permission is kept.
@@ -1544,9 +1610,14 @@
 
     function renderWorkoutPicker() {
       const picker = document.getElementById('workout-picker');
-      const value = picker.value || 'full-body';
-      picker.innerHTML = '<option value="full-body">Full-body kettlebell circuit</option><option value="tennis">Tennis workout</option><option value="rehab">Shoulder Rehab</option><option value="current">' + escapeHtml(loadedWorkoutName || 'Current workout') + '</option>' + getSavedWorkouts().map(w => `<option value="saved:${escapeHtml(w.name)}">${escapeHtml(w.name)}</option>`).join('');
-      picker.value = value;
+      const onRehab = picker.value === 'rehab' && document.getElementById('tab-rehab').style.display !== 'none';
+      const circuit = BUILT_IN_WORKOUTS[0].name;
+      const saved = getSavedWorkouts().filter(w => w.name !== circuit);
+      const known = loadedWorkoutName === circuit || saved.some(w => w.name === loadedWorkoutName);
+      const option = (value, name) => `<option value="${escapeHtml(value)}">${escapeHtml(name)}</option>`;
+      picker.innerHTML = option('full-body', circuit) + saved.map(w => option('saved:' + w.name, w.name)).join('')
+        + (known ? '' : option('current', loadedWorkoutName || 'Current workout')) + option('rehab', 'Shoulder Rehab');
+      picker.value = onRehab ? 'rehab' : loadedWorkoutName === circuit ? 'full-body' : known ? 'saved:' + loadedWorkoutName : 'current';
       showPickedWorkout();
     }
 
@@ -1556,15 +1627,11 @@
     }
 
     function selectWorkout(value) {
-      if (workoutActive) { document.getElementById('workout-picker').value = 'current'; return; }
+      if (workoutActive) { renderWorkoutPicker(); return; }
       if (value === 'rehab') { switchTab('rehab'); initRehab(); return; }
       switchTab('workout');
       if (value === 'full-body') loadWorkoutOption(0);
       else if (value.startsWith('saved:')) loadWorkout(getSavedWorkouts().find(w => w.name === value.slice(6)));
-      else if (value === 'tennis') {
-        loadWorkout(getSavedWorkouts().find(w => w.name === 'Tennis workout') ||
-          { name: 'Tennis workout', restMode: 'exercise', exercises: TENNIS_EXERCISES });
-      }
     }
 
     window.addEventListener('workout-data-changed', event => {
@@ -1581,6 +1648,7 @@
 
     loadStartingWorkout();
     renderMusicMode();
+    renderSavedWorkoutList();
     renderRecentWorkouts();
     renderWorkoutPicker();
     document.getElementById('log-link').href = logHref();
