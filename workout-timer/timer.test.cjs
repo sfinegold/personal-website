@@ -44,7 +44,7 @@ function timer() {
   const html = readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const script = html.match(/<script>([\s\S]*?)<\/script>/)[1]
     .replace(/^    initRehab\(\);$/m, '')
-    .replace(/^    if \(!loadDefaultWorkout\(\)\)[\s\S]*$/m, '');
+    .replace(/^    loadStartingWorkout\(\);[\s\S]*$/m, '');
   vm.runInContext(script, context);
   const run = source => vm.runInContext(source, context);
   run(`exercises = [
@@ -299,4 +299,25 @@ test('final-row and round-rest edits stay linked, including zero, and save consi
     loadWorkout(getSavedWorkouts()[0], false); buildQueue();`);
   assert.equal(run('getRoundRest()'),0);
   assert.equal(run('queue.filter(p=>p.type === "rest").length'),0);
+});
+
+test('new visitors start on the kettlebell circuit without changing saved rest settings', () => {
+  const { run, element } = timer();
+  run("WorkoutStore.setItem(REST_MODE_KEY, 'exercise'); loadStartingWorkout(); buildQueue();");
+  assert.equal(run('loadedWorkoutName'), 'Full-body kettlebell circuit');
+  const work = JSON.parse(run('JSON.stringify(exercises.map(e => e.name))'));
+  assert.ok(work.includes('Cleans') && work.includes('Goblet squats'));
+  assert.equal(run('queue.reduce((total, phase) => total + phase.duration, 0)'), 660);
+  assert.equal(run('restMode'), 'round');
+  assert.equal(run('WorkoutStore.getItem(REST_MODE_KEY)'), 'exercise');
+});
+
+test('a default the person picked still wins, and tennis keeps its own rests', () => {
+  const { run } = timer();
+  run(`WorkoutStore.setItem(SAVED_WORKOUTS_KEY, JSON.stringify([{ name: 'Mine', exercises: [{ name: 'Press', work: 30, rest: 15, sets: 4 }] }]));
+    WorkoutStore.setItem(DEFAULT_WORKOUT_KEY, 'Mine'); loadStartingWorkout();`);
+  assert.equal(run('loadedWorkoutName'), 'Mine');
+  run("showToast = () => {}; selectWorkout('full-body'); selectWorkout('tennis');");
+  assert.equal(run('restMode'), 'exercise');
+  assert.equal(run('exercises.length'), 8);
 });

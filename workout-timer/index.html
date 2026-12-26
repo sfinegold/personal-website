@@ -248,8 +248,8 @@
     <div class="workout-picker">
       <label for="workout-picker">Selected workout</label>
       <select id="workout-picker" onchange="selectWorkout(this.value)">
-        <option value="tennis">Tennis workout</option>
         <option value="full-body">Full-body kettlebell circuit</option>
+        <option value="tennis">Tennis workout</option>
         <option value="rehab">Shoulder Rehab</option>
       </select>
     </div>
@@ -488,7 +488,8 @@
 
     // ========== TIMER STATE ==========
     let exercises = [];
-    let loadedWorkoutName = 'Tennis workout';
+    let loadedWorkoutName = 'Full-body kettlebell circuit';
+    let loadedWorkoutSetsRest = false;
     let loadedWorkoutSignature = '';
     let nextExerciseId = 1;
     let paused = false;
@@ -1100,7 +1101,9 @@
       renderWorkoutPicker();
     }
 
-    function loadWorkout(workout, showLoadedToast = true) {
+    // persistRest = false applies a workout's rest settings without saving them
+    // as this person's preference (used for the starting default).
+    function loadWorkout(workout, showLoadedToast = true, persistRest = true) {
       if (!workout) return;
       switchTab('workout');
       exercises = workout.exercises.map(ex => ({
@@ -1118,9 +1121,10 @@
       }
       renderExercises();
       if (hasRestMode) {
-        saveRoundRest();
-        setRestMode(workout.restMode);
+        if (persistRest) saveRoundRest();
+        setRestMode(workout.restMode, persistRest);
       }
+      loadedWorkoutSetsRest = hasRestMode;
       loadedWorkoutName = workout.name;
       loadedWorkoutSignature = currentWorkoutSignature();
       renderWorkoutUpdate();
@@ -1133,9 +1137,15 @@
       if (showLoadedToast) showToast(`Loaded "${workout.name}"`);
     }
 
-    function loadWorkoutOption(idx) {
+    function loadWorkoutOption(idx, showLoadedToast = true, persistRest = true) {
       const original = BUILT_IN_WORKOUTS[idx];
-      loadWorkout(getSavedWorkouts().find(w => w.name === original.name) || original);
+      loadWorkout(getSavedWorkouts().find(w => w.name === original.name) || original, showLoadedToast, persistRest);
+    }
+
+    // A default the person picked wins. Everyone else starts on the kettlebell circuit.
+    function loadStartingWorkout() {
+      initRestMode();
+      if (!loadDefaultWorkout()) loadWorkoutOption(0, false, false);
     }
 
     function loadSavedWorkout(idx) {
@@ -1206,7 +1216,7 @@
       const defaultWorkoutName = getDefaultWorkoutName();
       const defaultWorkout = saved.find(workout => workout.name === defaultWorkoutName);
       if (defaultWorkout) {
-        loadWorkout(defaultWorkout, false);
+        loadWorkout(defaultWorkout, false, false);
         return true;
       }
       return false;
@@ -1441,8 +1451,8 @@
 
     function renderWorkoutPicker() {
       const picker = document.getElementById('workout-picker');
-      const value = picker.value || 'tennis';
-      picker.innerHTML = '<option value="tennis">Tennis workout</option><option value="full-body">Full-body kettlebell circuit</option><option value="rehab">Shoulder Rehab</option><option value="current">' + escapeHtml(loadedWorkoutName || 'Current workout') + '</option>' + getSavedWorkouts().map(w => `<option value="saved:${escapeHtml(w.name)}">${escapeHtml(w.name)}</option>`).join('');
+      const value = picker.value || 'full-body';
+      picker.innerHTML = '<option value="full-body">Full-body kettlebell circuit</option><option value="tennis">Tennis workout</option><option value="rehab">Shoulder Rehab</option><option value="current">' + escapeHtml(loadedWorkoutName || 'Current workout') + '</option>' + getSavedWorkouts().map(w => `<option value="saved:${escapeHtml(w.name)}">${escapeHtml(w.name)}</option>`).join('');
       picker.value = value;
     }
 
@@ -1457,6 +1467,7 @@
         if (saved) loadWorkout(saved);
         else {
           exercises = []; loadBuiltInWorkout(); loadedWorkoutName = 'Tennis workout';
+          setRestMode('exercise'); loadedWorkoutSetsRest = true;
           loadedWorkoutSignature = currentWorkoutSignature(); renderWorkoutUpdate();
         }
       }
@@ -1466,13 +1477,12 @@
       const wasClean = !loadedWorkoutSignature || currentWorkoutSignature() === loadedWorkoutSignature;
       renderRecentWorkouts(); renderSavedWorkoutList(); renderSavedList(); renderWorkoutPicker(); initRehab();
       if (!event.detail.switched && !workoutActive && wasClean) {
-        initRestMode(); loadedWorkoutSignature = currentWorkoutSignature(); renderWorkoutUpdate();
+        if (!loadedWorkoutSetsRest) initRestMode();
+        loadedWorkoutSignature = currentWorkoutSignature(); renderWorkoutUpdate();
       }
       if (event.detail.switched && !workoutActive) {
         exercises = []; loadedWorkoutSignature = '';
-        switchTab('workout'); document.getElementById('workout-picker').value = 'tennis';
-        if (!loadDefaultWorkout()) { loadBuiltInWorkout(); loadedWorkoutName = 'Tennis workout'; }
-        initRestMode(); loadedWorkoutSignature = currentWorkoutSignature(); renderWorkoutUpdate();
+        loadStartingWorkout();
       }
     });
 
@@ -1487,10 +1497,7 @@
       addExercise('Dead Bugs', 45, 15, 4);
     }
 
-    if (!loadDefaultWorkout()) loadBuiltInWorkout();
-    initRestMode();
-    loadedWorkoutSignature = currentWorkoutSignature();
-    renderWorkoutUpdate();
+    loadStartingWorkout();
     renderRecentWorkouts();
     renderWorkoutPicker();
     document.getElementById('log-link').href = logHref();
