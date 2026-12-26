@@ -31,18 +31,22 @@ button:disabled { opacity: .35; cursor: default; transform: none; }
 /* Accessible account controls on narrow screens and short landscape viewports. */
 .account-access button { color: var(--accent); background: white; border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; font: 500 .8rem 'DM Sans', sans-serif; cursor: pointer; }
 .account-access button[hidden] { display: none; }
-.account-dialog { max-height: calc(100dvh - 24px); overflow-y: auto; }
+.account-dialog { max-height: calc(var(--visible-height, 100dvh) - 24px); overflow-y: auto; }
+html:has(.account-dialog[open]) { overflow: hidden; }
 .account-dialog input:not([type=checkbox]) { font-size: 16px; min-width: 0; }
 .account-dialog .account-heading h2 { min-width: 0; }
 .account-dialog #account-close { flex: none; min-width: 40px; min-height: 40px; }
 @media (max-width: 480px) {
-  .account-dialog { padding: 18px; }
+  /* At the top, so the keyboard does not cover the button. */
+  .account-dialog { padding: 18px; margin-top: calc(12px + var(--visible-top, 0px)); }
   .account-bar { flex-wrap: wrap; }
   .account-info { overflow-wrap: anywhere; }
 }
-#account-later, #account-restart { width: 100%; margin-top: 8px; border-color: transparent; background: transparent; }
+#account-restart { width: 100%; margin-top: 8px; border-color: transparent; background: transparent; }
 .account-dialog .account-import[hidden] { display: none; }
 .account-dialog #account-close { font-size: 1.3rem; line-height: 1; padding: 0; }
 .account-dialog [hidden] { display: none; }
 .account-dialog input[name=code] { font-size: 1.5rem; font-weight: 600; letter-spacing: .25em; text-align: center; }
 #account-sent-to { color: var(--text); overflow-wrap: anywhere; }
+#account-error:empty { display: none; }
+.account-dialog #account-submit { padding: 13px 12px; margin-top: 16px; font-size: .95rem; }

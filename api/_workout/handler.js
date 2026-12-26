@@ -43,7 +43,10 @@ module.exports = function createHandler(db, mail) {
         const next = (pending?.revision || 0) + 1;
 
         if (body.op === 'request') {
-          if (pending && Date.now() - pending.sentAt < CODE_COOLDOWN) return reply(429, { error: 'A code was just sent. Wait a minute and try again.' });
+          if (pending && Date.now() - pending.sentAt < CODE_COOLDOWN) {
+            const codeActive = Boolean(pending.hash) && pending.expires > Date.now() && pending.tries < CODE_TRIES;
+            return reply(429, { error: codeActive ? 'A code was just sent. Use that one, or wait a minute.' : 'Wait a minute, then ask for a new code.', codeActive });
+          }
           const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
           const saved = await db.compareSet(codeKey, revision, { revision: next, hash: sha(`${code}:${uid}`), expires: Date.now() + CODE_TTL, tries: 0, sentAt: Date.now() });
           if (!saved) return reply(429, { error: 'A code was just sent. Wait a minute and try again.' });

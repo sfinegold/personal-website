@@ -61,12 +61,12 @@
     if (name) name.textContent = user ? user.email : 'Workouts on this device';
     document.getElementById('account-signin').hidden = !!user;
     document.getElementById('account-signout').hidden = !user;
-    document.getElementById('account-sync').hidden = !user;
+    document.getElementById('account-sync').hidden = true;
   }
   async function api(body) {
     const response = await fetch('/api/workout', { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
     const data = await response.json();
-    if (!response.ok) { const error = new Error(data.error || 'Account service unavailable.'); error.status = response.status; throw error; }
+    if (!response.ok) { const error = new Error(data.error || 'Account service unavailable.'); error.status = response.status; error.codeActive = !!data.codeActive; throw error; }
     return data;
   }
   function scheduleSync() { clearTimeout(timeout); timeout = setTimeout(() => sync().catch(() => {}), 700); }
@@ -79,6 +79,8 @@
   async function performSync() {
     const uid = user.uid;
     const mutations = { ...cache.pending };
+    const retry = document.getElementById('account-sync');
+    retry.disabled = true;
     status('Syncing…');
     try {
       const data = Object.keys(mutations).length ? await api({ op: 'sync', mutations }) : await api();
@@ -86,13 +88,16 @@
       cache.records = data.state.records;
       for (const [key, value] of Object.entries(mutations)) if (cache.pending[key] === value) delete cache.pending[key];
       persist();
-      const recordKeys = Object.keys(cache.records);
-      status(`Saved to your account · ${recordKeys.filter(k => k.startsWith('log:')).length} workouts · ${recordKeys.filter(k => k.startsWith('workout:')).length} routines`); changed();
+      retry.hidden = true;
+      status('Synced'); changed();
     } catch (error) {
-      status(error.status === 401 ? 'Session expired. Sign in again.' : 'Offline · edits saved on this device');
+      status(error.status === 401 ? 'Session expired. Log in again.' : 'Not synced · saved on this device');
+      // Syncing is automatic, so the button is only there when it failed.
+      retry.hidden = error.status === 401;
       if (error.status === 401) { expired = true; document.getElementById('account-signin').hidden = false; }
       throw error;
     } finally {
+      retry.disabled = false;
       if (syncAgain) { syncAgain = false; scheduleSync(); }
     }
   }
@@ -123,22 +128,34 @@
   async function boot() {
     const bar = document.createElement('div');
     bar.className = 'account-bar';
-    bar.innerHTML = `<div class="account-info"><strong id="account-name"></strong><span id="account-status"></span></div><div class="account-actions"><button id="account-signin" type="button">Log in</button><button id="account-sync" type="button" hidden>Sync</button><button id="account-signout" type="button" hidden>Log out</button></div>`;
+    bar.innerHTML = `<div class="account-info"><strong id="account-name"></strong><span id="account-status"></span></div><div class="account-actions"><button id="account-signin" type="button">Log in</button><button id="account-sync" type="button" hidden>Try again</button><button id="account-signout" type="button" hidden>Log out</button></div>`;
     (document.querySelector('.account-slot') || document.querySelector('.app')).prepend(bar);
     const access = document.querySelector('.account-access');
     if (access) access.append(document.getElementById('account-signin'), document.getElementById('account-signout'));
     const dialog = document.createElement('dialog'); dialog.className = 'account-dialog';
-    dialog.innerHTML = `<form id="account-form"><div class="account-heading"><h2>Log in to save your workouts</h2><button type="button" id="account-close" aria-label="Close login">×</button></div><p>Your routines and history will follow you to every device. You can also skip this and just use the timer.</p><label id="account-email-step">Email<input type="email" name="email" required autocomplete="email" maxlength="120"></label><div id="account-code-step" hidden><p>We sent a 6-digit code to <strong id="account-sent-to"></strong>.</p><label>Code<input type="text" name="code" required disabled inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label></div><label class="account-import" id="account-import"><input type="checkbox" name="import"> Add this device’s existing workouts to my account</label><p id="account-error" role="alert"></p><button type="submit" id="account-submit">Email me a code</button><button type="button" id="account-restart" hidden>Use another email or get a new code</button><button type="button" id="account-later">Not now</button></form>`;
+    dialog.innerHTML = `<form id="account-form"><div class="account-heading"><h2 id="account-title"></h2><button type="button" id="account-close" aria-label="Close login">×</button></div><div id="account-email-step"><label>Email<input type="email" name="email" required autocomplete="email" maxlength="120"></label><label class="account-import" id="account-import"><input type="checkbox" name="import"> Include workouts on this device</label></div><div id="account-code-step" hidden><p>Sent to <strong id="account-sent-to"></strong></p><input type="text" name="code" aria-label="6-digit code" required disabled inputmode="numeric" autocomplete="one-time-code" maxlength="7"></div><p id="account-error" role="alert"></p><button type="submit" id="account-submit"></button><button type="button" id="account-restart" hidden>Resend or change email</button></form>`;
     document.body.append(dialog);
     document.getElementById('account-signin').onclick = () => { if (window.WorkoutSessionActive?.()) { status('Stop your workout before changing accounts.'); return; } openLogin(); };
     document.getElementById('account-close').onclick = () => dialog.close();
-    document.getElementById('account-later').onclick = () => dialog.close();
-    // Every way out of the dialog (Not now, the cross, Esc) counts as a dismissal.
-    dialog.onclose = () => { if (!user || expired) localStorage.setItem(PROMPT_SNOOZE, String(Date.now() + SNOOZE_DAYS * 86400000)); };
-    const pendingEmail = () => {
+    const pendingCode = () => {
       const sent = parse(localStorage.getItem(CODE_SENT), null);
-      return sent && Date.now() - sent.at < CODE_MINUTES * 60000 ? sent.email : '';
+      return sent && Date.now() - sent.at < CODE_MINUTES * 60000 ? sent : null;
     };
+    const pendingEmail = () => pendingCode()?.email || '';
+    // Every way out of the dialog (the cross, Esc) counts as a dismissal, also at the code step.
+    dialog.onclose = () => {
+      if (user && !expired) return;
+      localStorage.setItem(PROMPT_SNOOZE, String(Date.now() + SNOOZE_DAYS * 86400000));
+      const sent = pendingCode();
+      if (sent) localStorage.setItem(CODE_SENT, JSON.stringify({ ...sent, dismissed: true }));
+    };
+    // iOS slides the page up behind the keyboard; keep the dialog at the top of what is visible.
+    const viewport = window.visualViewport;
+    const followViewport = () => {
+      dialog.style.setProperty('--visible-top', `${Math.max(0, viewport.offsetTop)}px`);
+      dialog.style.setProperty('--visible-height', `${viewport.height}px`);
+    };
+    if (viewport) { followViewport(); viewport.addEventListener('resize', followViewport); viewport.addEventListener('scroll', followViewport); }
     // The form has two steps: ask for the email, then ask for the code sent to it.
     function renderStep() {
       const email = pendingEmail();
@@ -147,6 +164,7 @@
       document.getElementById('account-code-step').hidden = !email;
       document.getElementById('account-restart').hidden = !email;
       document.getElementById('account-sent-to').textContent = email;
+      document.getElementById('account-title').textContent = email ? 'Enter your code' : 'Log in to save workouts';
       document.getElementById('account-submit').textContent = email ? 'Log in' : 'Email me a code';
       form.elements.email.disabled = !!email;
       form.elements.code.disabled = !email;
@@ -158,19 +176,26 @@
       document.getElementById('account-form').elements.code.value = '';
       renderStep();
     };
+    // The keyboard can cover the button, so a full code logs in by itself.
+    let submitting = false;
+    document.getElementById('account-form').oninput = event => {
+      const form = document.getElementById('account-form');
+      if (event.target === form.elements.code && !submitting && form.elements.code.value.replace(/\D/g, '').length === 6) form.requestSubmit();
+    };
     function openLogin() {
       if (dialog.open) return;
       renderStep();
       const form = document.getElementById('account-form');
       const importable = hasUnimportedWorkouts();
-      form.elements.import.checked = importable;
+      form.elements.import.checked = importable && pendingCode()?.import !== false;
       document.getElementById('account-import').hidden = !importable;
       document.getElementById('account-error').textContent = '';
       dialog.showModal();
     }
     function promptLogin() {
       if ((user && !expired) || window.WorkoutSessionActive?.()) return;
-      if (!pendingEmail() && Number(localStorage.getItem(PROMPT_SNOOZE)) > Date.now()) return;
+      const sent = pendingCode();
+      if ((!sent || sent.dismissed) && Number(localStorage.getItem(PROMPT_SNOOZE)) > Date.now()) return;
       openLogin();
     }
     document.getElementById('account-sync').onclick = () => sync().catch(() => {});
@@ -188,6 +213,8 @@
     };
     document.getElementById('account-form').onsubmit = async event => {
       event.preventDefault();
+      if (submitting) return;
+      submitting = true;
       const form = event.target, submit = document.getElementById('account-submit');
       const error = document.getElementById('account-error'); error.textContent = ''; submit.disabled = true;
       try {
@@ -195,11 +222,14 @@
         if (!email) {
           if (form.elements.email.disabled) { renderStep(); throw new Error('That code has expired. Send a new one.'); }
           const address = form.elements.email.value.trim();
-          await api({ op: 'request', email: address });
-          localStorage.setItem(CODE_SENT, JSON.stringify({ email: address, at: Date.now() }));
-          renderStep(); form.elements.code.focus();
+          submit.textContent = 'Sending…';
+          // After a resend that came too soon, the code already in the inbox still works.
+          try { await api({ op: 'request', email: address }); } catch (failure) { if (!failure.codeActive) throw failure; error.textContent = failure.message; }
+          localStorage.setItem(CODE_SENT, JSON.stringify({ email: address, at: Date.now(), import: !!form.elements.import.checked }));
+          form.elements.code.value = ''; renderStep(); form.elements.code.focus();
           return;
         }
+        submit.textContent = 'Logging in…';
         const result = await api({ op: 'verify', email, code: form.elements.code.value });
         localStorage.removeItem(CODE_SENT);
         user = result.user; expired = false; localStorage.removeItem(PROMPT_SNOOZE); localStorage.setItem(PROFILE, JSON.stringify(user));
@@ -211,9 +241,9 @@
           throw failure;
         }
         if (form.elements.import.checked) { importGuest(); await sync(); changed(true); }
-        changed(true); dialog.close(); form.reset(); renderStep();
+        changed(true); dialog.close(); form.reset();
       } catch (failure) { error.textContent = failure.message; if (user) changed(true); }
-      finally { submit.disabled = false; }
+      finally { submitting = false; submit.disabled = false; renderStep(); }
     };
     renderAccount(); status(user ? 'Connecting…' : 'Sign in to sync across devices');
     if (user) await sync().catch(() => {});
