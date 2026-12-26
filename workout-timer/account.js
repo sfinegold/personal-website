@@ -4,6 +4,9 @@
   const PROMPT_SNOOZE = 'workout_login_snoozed_until';
   const SNOOZE_DAYS = 7;
   const IMPORTED = 'workout_device_imported';
+  // Phones can reload the page while the person reads the email, so the code step is remembered.
+  const CODE_SENT = 'workout_code_sent';
+  const CODE_MINUTES = 10;
   const cacheKey = uid => 'workout_account_data:' + uid;
   const collections = { sam_workout_log: 'log:', sam_saved_workouts: 'workout:', sam_saved_exercises: 'exercise:' };
   const settings = ['sam_default_workout', 'sam_rest_mode', 'sam_round_rest'];
@@ -125,15 +128,39 @@
     const access = document.querySelector('.account-access');
     if (access) access.append(document.getElementById('account-signin'), document.getElementById('account-signout'));
     const dialog = document.createElement('dialog'); dialog.className = 'account-dialog';
-    dialog.innerHTML = `<form id="account-form"><div class="account-heading"><h2>Log in to save your workouts</h2><button type="button" id="account-close" aria-label="Close login">×</button></div><p>Your routines and history will follow you to every device. You can also skip this and just use the timer.</p><label>Email<input type="email" name="email" required autocomplete="email" maxlength="120"></label><label>Password<input type="password" name="password" required autocomplete="current-password"></label><label class="account-import" id="account-import"><input type="checkbox" name="import"> Add this device’s existing workouts to my account</label><p id="account-error" role="alert"></p><button type="submit" id="account-submit">Log in / create account</button><button type="button" id="account-later">Not now</button></form>`;
+    dialog.innerHTML = `<form id="account-form"><div class="account-heading"><h2>Log in to save your workouts</h2><button type="button" id="account-close" aria-label="Close login">×</button></div><p>Your routines and history will follow you to every device. You can also skip this and just use the timer.</p><label id="account-email-step">Email<input type="email" name="email" required autocomplete="email" maxlength="120"></label><div id="account-code-step" hidden><p>We sent a 6-digit code to <strong id="account-sent-to"></strong>.</p><label>Code<input type="text" name="code" required disabled inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label></div><label class="account-import" id="account-import"><input type="checkbox" name="import"> Add this device’s existing workouts to my account</label><p id="account-error" role="alert"></p><button type="submit" id="account-submit">Email me a code</button><button type="button" id="account-restart" hidden>Use another email or get a new code</button><button type="button" id="account-later">Not now</button></form>`;
     document.body.append(dialog);
     document.getElementById('account-signin').onclick = () => { if (window.WorkoutSessionActive?.()) { status('Stop your workout before changing accounts.'); return; } openLogin(); };
     document.getElementById('account-close').onclick = () => dialog.close();
     document.getElementById('account-later').onclick = () => dialog.close();
     // Every way out of the dialog (Not now, the cross, Esc) counts as a dismissal.
     dialog.onclose = () => { if (!user || expired) localStorage.setItem(PROMPT_SNOOZE, String(Date.now() + SNOOZE_DAYS * 86400000)); };
+    const pendingEmail = () => {
+      const sent = parse(localStorage.getItem(CODE_SENT), null);
+      return sent && Date.now() - sent.at < CODE_MINUTES * 60000 ? sent.email : '';
+    };
+    // The form has two steps: ask for the email, then ask for the code sent to it.
+    function renderStep() {
+      const email = pendingEmail();
+      const form = document.getElementById('account-form');
+      document.getElementById('account-email-step').hidden = !!email;
+      document.getElementById('account-code-step').hidden = !email;
+      document.getElementById('account-restart').hidden = !email;
+      document.getElementById('account-sent-to').textContent = email;
+      document.getElementById('account-submit').textContent = email ? 'Log in' : 'Email me a code';
+      form.elements.email.disabled = !!email;
+      form.elements.code.disabled = !email;
+      if (email) form.elements.email.value = email;
+    }
+    document.getElementById('account-restart').onclick = () => {
+      localStorage.removeItem(CODE_SENT);
+      document.getElementById('account-error').textContent = '';
+      document.getElementById('account-form').elements.code.value = '';
+      renderStep();
+    };
     function openLogin() {
       if (dialog.open) return;
+      renderStep();
       const form = document.getElementById('account-form');
       const importable = hasUnimportedWorkouts();
       form.elements.import.checked = importable;
@@ -143,7 +170,7 @@
     }
     function promptLogin() {
       if ((user && !expired) || window.WorkoutSessionActive?.()) return;
-      if (Number(localStorage.getItem(PROMPT_SNOOZE)) > Date.now()) return;
+      if (!pendingEmail() && Number(localStorage.getItem(PROMPT_SNOOZE)) > Date.now()) return;
       openLogin();
     }
     document.getElementById('account-sync').onclick = () => sync().catch(() => {});
@@ -164,7 +191,17 @@
       const form = event.target, submit = document.getElementById('account-submit');
       const error = document.getElementById('account-error'); error.textContent = ''; submit.disabled = true;
       try {
-        const result = await api({ op: 'login', email: form.elements.email.value, password: form.elements.password.value });
+        const email = pendingEmail();
+        if (!email) {
+          if (form.elements.email.disabled) { renderStep(); throw new Error('That code has expired. Send a new one.'); }
+          const address = form.elements.email.value.trim();
+          await api({ op: 'request', email: address });
+          localStorage.setItem(CODE_SENT, JSON.stringify({ email: address, at: Date.now() }));
+          renderStep(); form.elements.code.focus();
+          return;
+        }
+        const result = await api({ op: 'verify', email, code: form.elements.code.value });
+        localStorage.removeItem(CODE_SENT);
         user = result.user; expired = false; localStorage.removeItem(PROMPT_SNOOZE); localStorage.setItem(PROFILE, JSON.stringify(user));
         cache = parse(localStorage.getItem(cacheKey(user.uid)), { records: {}, pending: {} });
         renderAccount();
@@ -174,7 +211,7 @@
           throw failure;
         }
         if (form.elements.import.checked) { importGuest(); await sync(); changed(true); }
-        changed(true); dialog.close(); form.reset();
+        changed(true); dialog.close(); form.reset(); renderStep();
       } catch (failure) { error.textContent = failure.message; if (user) changed(true); }
       finally { submit.disabled = false; }
     };
