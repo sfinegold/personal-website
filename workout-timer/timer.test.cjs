@@ -291,7 +291,7 @@ test('the row editor changes values, moves rows, and rests follow the exercise a
   run(`editRow('work', '25'); openRow(exercises[0].id); editRow('sets', '2');`);
   assert.equal(run('exercises[1].work'), 25);
   assert.equal(run('exercises[1].sets'), 2);
-  run('moveRow(1)');
+  run('moveExercise(0, 1)');
   assert.equal(run('exercises[1].name'), 'Rows');
   assert.equal(run('editingIndex()'), 1);
   run(`setRoundRest('0'); buildQueue(); showToast = () => {}; updateLoadedWorkout();
