@@ -9,14 +9,18 @@
   <link rel="manifest" href="/workout-timer/manifest.webmanifest">
   <meta name="apple-mobile-web-app-title" content="Workout">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="theme-color" content="#101410">
+  <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Your circuit, your pace. A workout timer with background audio cues and quick set controls.">
   <title>Workout Timer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;1,9..40,400&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/workout-timer/theme.css">
   <style>
+    .workout-picker { margin-bottom: 20px; }
+    .workout-picker label { display: block; color: var(--muted); font-size: .75rem; margin-bottom: 7px; }
+    .workout-picker select { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: white; color: var(--accent); font: 600 .95rem 'DM Sans', sans-serif; }
+    .btn-start, .btn-pause, .btn-go { background: white; color: var(--accent); }
     .app { max-width: 580px; width: 100%; }
     .tabbar { display: flex; gap: 6px; padding: 4px; margin-bottom: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
     .tab { flex: 1; padding: 9px 8px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font: 600 .8rem 'DM Sans', sans-serif; cursor: pointer; }
@@ -31,18 +35,41 @@
     .all-sets { display: flex; align-items: center; gap: 6px; }
     .quick-btn { min-height: 36px; padding: 7px 10px; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font-size: .73rem; font-weight: 600; cursor: pointer; }
     .quick-btn:hover { border-color: var(--accent); }
-    .exercise-row { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px 10px; margin-bottom: 8px; }
-    .exercise-top { display: grid; grid-template-columns: 22px minmax(0, 1fr) 32px 32px; align-items: center; gap: 4px; margin-bottom: 4px; }
-    .exercise-top input { min-width: 0; width: 100%; color: var(--text); background: transparent; border: 1px solid transparent; border-radius: 6px; font: 600 .95rem 'DM Sans', sans-serif; padding: 6px 3px; }
-    .exercise-top input:focus { background: var(--surface-raised); border-color: var(--line); }
-    .drag-handle, .save-btn, .remove-btn { color: var(--muted); background: transparent; border: 0; cursor: pointer; height: 36px; font-size: 1.2rem; }
-    .drag-handle { cursor: grab; touch-action: none; }
-    .save-btn { font-size: 1rem; }
-    .save-btn:hover, .drag-handle:hover { color: var(--accent); }
-    .remove-btn:hover { color: var(--danger); }
-    .exercise-row.drag-over { border-color: var(--accent); }
+    .workout-update { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; font-size: .75rem; color: var(--muted); }
+    .workout-update[hidden] { display: none; }
+    .recent-workouts { margin: 0 0 14px; }
+    .recent-workouts[hidden] { display: none; }
+    .recent-label { color: var(--muted); font-size: .65rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+    .recent-pills { display: flex; gap: 7px; overflow-x: auto; padding: 2px 2px 6px; }
+    .recent-pill { flex: none; max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 38px; padding: 8px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--accent); font: 600 .75rem 'DM Sans', sans-serif; cursor: pointer; }
+    .recent-pill:hover { border-color: var(--accent); background: var(--surface-raised); }
+    .editor-wrap { padding-right: 56px; margin-bottom: 10px; }
+    .exercise-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; border: 1px solid var(--line); border-radius: 10px; background: white; }
+    .exercise-table .name-column { width: 49%; }
+    .exercise-table .sets-column { width: 15%; }
+    .exercise-table th { padding: 9px 5px; text-align: center; color: var(--muted); font-size: .67rem; font-weight: 600; line-height: 1.35; background: var(--surface); }
+    .exercise-table th:first-child { text-align: left; padding-left: 10px; border-radius: 10px 0 0 0; }
+    .exercise-table th:last-child { border-radius: 0 10px 0 0; }
+    .exercise-table td { position: relative; padding: 3px; border-top: 1px solid var(--line); vertical-align: middle; }
+    .exercise-table td + td { border-left: 1px solid var(--line); }
+    .exercise-table input { width: 100%; min-width: 0; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--text); padding: 8px 2px; font: 500 .85rem 'DM Sans', sans-serif; text-align: center; font-variant-numeric: tabular-nums; }
+    .exercise-table input:focus { background: var(--surface-raised); border-color: var(--accent); outline: none; }
+    .exercise-table input[readonly] { color: var(--muted); }
+    .exercise-table input.rest-unused { text-decoration: line-through; opacity: .55; cursor: not-allowed; }
+    .table-name { display: flex; align-items: center; min-width: 0; }
+    .table-name input { text-align: left; flex: 1; }
+    .drag-handle { flex: none; width: 16px; height: 32px; border: 0; background: transparent; color: var(--muted); cursor: grab; font-size: 1.05rem; }
+    .exercise-row.drag-over td { border-top-color: var(--accent); background: var(--surface-raised); }
     .exercise-row.dragging { opacity: .4; }
-    .exercise-fields { display: grid; grid-template-columns: 1fr 1fr 1.35fr; gap: 8px; }
+    .rest-entry td { background: var(--surface-raised); }
+    .table-row-actions { position: absolute; left: calc(100% + 4px); top: 50%; transform: translateY(-50%); display: flex; gap: 2px; }
+    .table-row-actions button { width: 25px; height: 34px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--accent); cursor: pointer; font: 500 1.2rem 'DM Sans', sans-serif; }
+    .table-row-actions .row-remove { color: var(--muted); font-size: 1rem; }
+    .table-row-actions button:hover { background: var(--surface-raised); }
+    .table-row-actions .row-remove:hover { color: var(--danger); }
+    .editor-add { display: flex; gap: 8px; }
+    .editor-add .btn { width: auto; flex: 1; }
+    @media (max-width: 400px) { .exercise-table input { font-size: .75rem; } .exercise-table th { font-size: .58rem; padding-inline: 2px; } .exercise-table .name-column { width: 46%; } }
     .field-label { display: block; color: var(--muted); font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
     .value-field, .stepper { display: flex; align-items: center; background: var(--surface-raised); border: 1px solid var(--line); border-radius: 8px; height: 36px; overflow: hidden; }
     .value-field input, .stepper input { width: 100%; min-width: 0; border: 0; background: transparent; color: var(--text); font: 600 .95rem 'DM Sans', sans-serif; font-variant-numeric: tabular-nums; text-align: center; padding: 8px 0; appearance: textfield; -moz-appearance: textfield; }
@@ -55,7 +82,7 @@
     .btn:hover { transform: translateY(-1px); }
     .btn-add { background: transparent; border-style: dashed; color: var(--muted); width: 100%; margin: 4px 0 18px; }
     .btn-add:hover { color: var(--accent); border-color: var(--accent); }
-    .start-dock { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; border-top: 1px solid var(--line); background: rgba(16, 20, 16, .94); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); padding: 10px max(16px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+    .start-dock { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; border-top: 1px solid var(--line); background: rgba(255, 255, 255, .96); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); padding: 10px max(16px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
     .start-dock-inner { display: flex; align-items: center; gap: 16px; max-width: 580px; margin: auto; }
     .total-time { flex: none; min-width: 80px; color: var(--muted); font-size: .63rem; text-transform: uppercase; letter-spacing: 1px; }
     .total-time strong { display: block; margin-top: 3px; color: var(--text); font-family: 'Oswald', sans-serif; font-size: 1.65rem; font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; }
@@ -69,6 +96,9 @@
     .btn-go, .btn-restart-round { width: 100%; margin-top: 16px; }
     .btn-go { font-size: 1.1rem; padding: 17px; }
     .btn-restart-round { background: transparent; color: var(--muted); }
+    .exercise-nav { display: flex; gap: 8px; margin-top: 16px; }
+    .exercise-nav .btn { flex: 1; width: auto; margin-top: 0; }
+    .btn-next { background: var(--surface-raised); color: var(--accent); }
     .saved-section { border-top: 1px solid var(--line); padding: 10px 0; }
     .saved-toggle { display: flex; align-items: center; gap: 8px; background: transparent; border: 0; color: var(--text); font: 600 .8rem 'DM Sans', sans-serif; cursor: pointer; padding: 5px 0; }
     .saved-toggle span { color: var(--muted); font-size: .6rem; }
@@ -79,6 +109,7 @@
     .saved-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border-bottom: 1px solid var(--line); font-size: .83rem; cursor: pointer; }
     .saved-item:last-child { border-bottom: 0; }
     .saved-item:hover { background: var(--surface-raised); }
+    .workout-option { width: 100%; text-align: left; color: var(--text); background: transparent; border: 0; border-bottom: 1px solid var(--line); font-family: inherit; }
     .saved-item-info { display: block; color: var(--muted); font-size: .7rem; margin-top: 4px; }
     .saved-item-actions { display: flex; align-items: center; gap: 6px; }
     .saved-default-btn { border: 1px solid var(--line); border-radius: 6px; color: var(--muted); background: transparent; cursor: pointer; font-size: .65rem; padding: 5px 8px; }
@@ -88,7 +119,7 @@
     .rest-mode-label { color: var(--muted); font-size: .65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 10px; }
     .rest-seg { display: flex; gap: 6px; }
     .seg-btn { flex: 1; padding: 9px 5px; font: 500 .73rem 'DM Sans', sans-serif; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--muted); cursor: pointer; }
-    .seg-btn.active { background: rgba(214, 250, 82, .1); color: var(--accent); border-color: var(--accent); }
+    .seg-btn.active { background: rgba(82, 167, 255, .12); color: var(--accent); border-color: var(--accent); }
     .rest-hint, .audio-note { font-size: .72rem; color: var(--muted); margin-top: 10px; line-height: 1.6; }
     .audio-note { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
     .audio-note::before { content: ''; flex: none; width: 6px; height: 6px; background: var(--accent); border-radius: 50%; }
@@ -114,7 +145,7 @@
     .confetti-container { position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden; }
     .confetti { position: absolute; top: -20px; border-radius: 2px; animation: confettiFall linear forwards; }
     @keyframes confettiFall { to { transform: translateY(105vh) rotate(720deg); opacity: 0; } }
-    .completion-overlay { position: fixed; inset: 0; background: #101410f5; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 80; opacity: 0; transition: opacity .3s; }
+    .completion-overlay { position: fixed; inset: 0; background: #fffffff5; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 80; opacity: 0; transition: opacity .3s; }
     .completion-overlay.show { opacity: 1; }
     .completion-check { color: var(--accent); font-size: 5rem; }
     .completion-text { font: 600 2rem 'Oswald', sans-serif; text-transform: uppercase; margin-top: 16px; }
@@ -139,43 +170,113 @@
     .dose { color: var(--accent); font-size: .68rem; white-space: nowrap; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; }
     .rehab-foot { color: var(--muted); font-size: .7rem; line-height: 1.6; text-align: center; }
     @media (max-width: 380px) { .exercise-row { padding: 8px 10px; } .exercise-fields { gap: 8px; } .stepper button { width: 32px; } .quick-btn { padding: 7px; font-size: .67rem; } .dose { white-space: normal; max-width: 75px; } }
+    .btn-start, .btn-pause, .btn-go { background: white; color: var(--accent); }
+    .quick-btn, .log-link, .saved-action-btn, .saved-toggle, .saved-default-btn, .btn-restart, .btn-restart-round { color: var(--accent); }
+
+    .page-links { display: flex; align-items: center; gap: 14px; }
+    .page-links .account-access button { min-height: 36px; }
+    @media (max-width: 480px) {
+      .page-header { gap: 8px; }
+      .page-links { gap: 10px; }
+      .workout-update { flex-wrap: wrap; }
+      .exercise-nav { flex-wrap: wrap; }
+      .exercise-nav .btn { min-width: 130px; }
+      .saved-item { flex-wrap: wrap; }
+      .table-row-actions button { min-height: 40px; }
+      .exercise-table input:focus, .round-rest-row input { font-size: 16px; }
+    }
+    /* Page hierarchy: recent shortcuts, selected workout, then supporting controls. */
+    .page-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+    .page-header h1 { font: 500 .95rem/1.3 'DM Sans', sans-serif; letter-spacing: -.02em; text-transform: none; }
+    .page-header .log-link { padding: 6px 0; background: none; border: 0; font-weight: 400; font-size: .8rem; }
+    .recent-workouts { margin-bottom: 24px; }
+    .recent-label { font-size: .72rem; text-transform: none; letter-spacing: 0; margin-bottom: 8px; }
+    .recent-pills { gap: 6px; padding: 2px 2px 5px; }
+    .recent-pill { min-height: 34px; padding: 7px 12px; background: white; font-weight: 400; }
+    .workout-picker { padding: 18px 16px; margin-bottom: 22px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+    .workout-picker label { font-size: .72rem; margin-bottom: 7px; }
+    .workout-picker select { padding: 0 24px 0 0; border: 0; border-radius: 0; background: transparent; color: var(--accent); font-size: 1.3rem; font-weight: 600; line-height: 1.4; cursor: pointer; }
+    .setup-toolbar { margin-bottom: 9px; }
+    .setup-toolbar h2 { font-size: .85rem; font-weight: 600; }
+    .all-sets-label { color: var(--muted); font-size: .72rem; margin-right: 2px; }
+    .quick-btn { min-height: 30px; background: white; font-weight: 500; }
+    .all-sets .quick-btn { min-width: 34px; padding: 4px 8px; font-size: .8rem; }
+    .exercise-table input { font-weight: 400; }
+    .exercise-table th { font-weight: 500; }
+    .drag-handle { color: #8693a7; }
+    .table-row-actions .row-remove { color: #8693a7; }
+    .editor-add { gap: 16px; margin: 4px 0 20px; }
+    .editor-add .btn { flex: none; margin: 0; padding: 6px 0; border: 0; color: var(--accent); font-size: .78rem; font-weight: 400; }
+    .rest-mode { padding-top: 18px; margin-bottom: 22px; }
+    .rest-mode-label { font-size: .82rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+    .seg-btn { background: white; font-weight: 400; }
+    .seg-btn.active { background: var(--surface-raised); border-color: #abc5ff; font-weight: 500; }
+    .rest-hint { font-size: .72rem; }
+    .round-rest-row { color: var(--muted); font-size: .75rem; }
+    .saved-section { padding: 12px 0; }
+    .saved-toggle { font-size: .8rem; font-weight: 500; }
+    .saved-action-btn { background: white; font-weight: 400; padding: 8px 10px; }
+    .workout-update { padding: 8px 10px; background: var(--surface); border: 0; }
+    .audio-note { margin-top: 14px; font-size: .7rem; }
+    .account-slot { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 16px; }
+    .account-slot .account-bar { margin: 0; padding: 0; border: 0; gap: 8px; align-items: flex-start; }
+    .account-slot .account-info strong { font-weight: 400; font-size: .75rem; }
+    .account-slot .account-info span { font-size: .65rem; line-height: 1.5; }
+    .account-slot .account-actions { gap: 10px; }
+    .account-slot button { padding: 0; border: 0; font-size: .72rem; font-weight: 400; }
+    .total-time { text-transform: none; letter-spacing: 0; font-size: .7rem; }
+    .total-time strong { font-family: 'DM Sans', sans-serif; font-size: 1.3rem; font-weight: 600; }
+    .btn-start { background: var(--surface-raised); font-weight: 600; border-color: #abc5ff; }
+    .app:has(.setup-view.hidden) .recent-workouts { display: none; }
+    .app:has(.setup-view.hidden) .workout-picker { display: none; }
+    #tab-rehab h1 { font: 600 1.4rem/1.3 'DM Sans', sans-serif; text-transform: none; letter-spacing: -.03em; }
+    @media (max-width: 400px) { .workout-picker { padding: 14px 12px; } .workout-picker select { font-size: 1.15rem; } .account-slot .account-bar { flex-wrap: wrap; } }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   </style>
 </head>
-<body>
+<body class="workout-page">
   <div class="app">
-    <div class="tabbar">
-      <button class="tab active" id="tab-btn-workout" onclick="switchTab('workout')">Workout</button>
-      <button class="tab" id="tab-btn-rehab" onclick="switchTab('rehab')">Shoulder Rehab</button>
+    <header class="page-header">
+      <h1>Workout timer</h1>
+      <nav class="page-links" aria-label="Workout navigation"><a href="/workout-timer/log/" class="log-link" id="log-link">History <span aria-hidden="true">↗</span></a><span class="account-access"></span></nav>
+    </header>
+      <div class="recent-workouts" id="recent-workouts" hidden>
+        <div class="recent-label">Recently completed</div>
+        <div class="recent-pills" id="recent-pills" role="group" aria-label="Recently completed workouts"></div>
+      </div>
+    <main class="workout-main">
+    <div class="workout-picker">
+      <label for="workout-picker">Selected workout</label>
+      <select id="workout-picker" onchange="selectWorkout(this.value)">
+        <option value="full-body">Full-body kettlebell circuit</option>
+        <option value="tennis">Tennis workout</option>
+        <option value="rehab">Shoulder Rehab</option>
+      </select>
     </div>
 
     <div id="tab-workout">
     <!-- Setup -->
     <div class="setup-view" id="setup">
       <div class="setup-toolbar">
-        <a href="/workout-timer/log/" class="log-link" id="log-link">Log</a>
+        <h2>Exercises</h2>
         <div class="all-sets" role="group" aria-label="Adjust sets for all exercises">
-          <button class="quick-btn" id="decrease-all" onclick="adjustAllSets(-1)">−1 set from all</button>
-          <button class="quick-btn" id="increase-all" onclick="adjustAllSets(1)" aria-label="Add one set to all exercises">+1 to all</button>
+          <span class="all-sets-label">All sets</span>
+          <button class="quick-btn" id="decrease-all" onclick="adjustAllSets(-1)" aria-label="Remove one set from all exercises">−1</button>
+          <button class="quick-btn" id="increase-all" onclick="adjustAllSets(1)" aria-label="Add one set to all exercises">+1</button>
         </div>
       </div>
-      <div id="exercise-list"></div>
-      <button class="btn btn-add" onclick="addExercise()">+ Add Exercise</button>
-      <div class="saved-section">
-        <button class="saved-toggle" onclick="toggleSavedWorkoutList()">
-          <span id="saved-workout-arrow">&#9654;</span> Saved Workouts
-        </button>
-        <div class="saved-actions">
-          <button class="saved-action-btn" onclick="saveCurrentWorkoutSet()">Save Current Workout</button>
-        </div>
-        <div class="saved-list" id="saved-workout-list"></div>
+      <div class="workout-update" id="workout-update" hidden>
+        <span id="workout-update-name"></span>
+        <button class="quick-btn" onclick="updateLoadedWorkout()">Update workout</button>
       </div>
-      <div class="saved-section">
-        <button class="saved-toggle" onclick="toggleSavedList()">
-          <span id="saved-arrow">&#9654;</span> Saved Exercises
-        </button>
-        <div class="saved-list" id="saved-list"></div>
+      <div class="editor-wrap">
+        <table class="exercise-table" aria-label="Workout exercises">
+          <colgroup><col class="name-column"><col><col><col class="sets-column"></colgroup>
+          <thead><tr><th scope="col">Name</th><th scope="col">Workout (s)</th><th scope="col">Rest after (s)</th><th scope="col">Sets</th></tr></thead>
+          <tbody id="exercise-list"></tbody>
+        </table>
       </div>
+      <div class="editor-add"><button class="btn btn-add" onclick="addEditorRow()">+ Add row</button><button class="btn btn-add" onclick="addEditorRow('rest')">+ Rest</button></div>
       <div class="rest-mode">
         <div class="rest-mode-label">Rest</div>
         <div class="rest-seg">
@@ -188,6 +289,21 @@
           <input type="number" id="round-rest" value="30" min="0" max="1800" step="5" onchange="saveRoundRest()"> s
         </div>
         <div class="rest-hint" id="rest-hint"></div>
+      </div>
+      <div class="saved-section">
+        <button class="saved-toggle" onclick="toggleSavedWorkoutList()">
+          <span id="saved-workout-arrow">&#9654;</span> Workout library
+        </button>
+        <div class="saved-actions">
+          <button class="saved-action-btn" onclick="saveCurrentWorkoutSet()">Save as new workout</button>
+        </div>
+        <div class="saved-list" id="saved-workout-list"></div>
+      </div>
+      <div class="saved-section">
+        <button class="saved-toggle" onclick="toggleSavedList()">
+          <span id="saved-arrow">&#9654;</span> Saved exercises
+        </button>
+        <div class="saved-list" id="saved-list"></div>
       </div>
       <p class="audio-note">Audio cues keep your workout moving, even when you switch apps.</p>
       <div class="start-dock">
@@ -211,7 +327,10 @@
       <div class="countdown" id="countdown">30</div>
       <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
       <button class="btn btn-go" id="go-btn" onclick="goPressed()" style="display:none;">Go</button>
-      <button class="btn btn-restart-round" id="restart-round-btn" onclick="restartExercise()" style="display:none;">Restart Exercise</button>
+      <div class="exercise-nav" id="exercise-nav" style="display:none;">
+        <button class="btn btn-restart-round" id="restart-round-btn" onclick="restartExercise()">Restart Exercise</button>
+        <button class="btn btn-next" id="next-exercise-btn" onclick="skipToNextExercise()">Next exercise →</button>
+      </div>
       <div class="upcoming" id="upcoming"></div>
     </div>
     </div><!-- /#tab-workout -->
@@ -266,18 +385,22 @@
 
       <div class="rehab-foot">Tap an exercise to check it off &mdash; progress resets daily. Not medical advice; see a PT / sports-med if it&rsquo;s not improving in ~2 weeks, wakes you at night, or you notice weakness.</div>
     </div>
+    </main>
+    <footer class="account-slot" aria-label="Workout account"></footer>
   </div>
 
   <div class="toast" id="toast">Workout logged ✓</div>
 
   <audio id="workout-audio" preload="auto" playsinline></audio>
+  <script src="/workout-timer/account.js"></script>
   <script>
+    const WorkoutStore = window.WorkoutStore || localStorage;
     // ========== WORKOUT LOG DATABASE (localStorage) ==========
     const DB_KEY = 'sam_workout_log';
 
     function getWorkoutLog() {
       try {
-        return JSON.parse(localStorage.getItem(DB_KEY)) || [];
+        return JSON.parse(WorkoutStore.getItem(DB_KEY)) || [];
       } catch { return []; }
     }
 
@@ -287,10 +410,14 @@
         id: Date.now(),
         date: new Date().toISOString(),
         exercises: data.exercises,
+        name: getWorkoutTitle(data.exercises),
+        restMode,
+        roundRest: getRoundRest(),
         totalDuration: data.totalDuration,
         completed: data.completed
       });
-      localStorage.setItem(DB_KEY, JSON.stringify(log));
+      WorkoutStore.setItem(DB_KEY, JSON.stringify(log));
+      renderRecentWorkouts();
     }
 
     function showToast(msg) {
@@ -315,8 +442,7 @@
       const isWorkout = name === 'workout';
       document.getElementById('tab-workout').style.display = isWorkout ? '' : 'none';
       document.getElementById('tab-rehab').style.display = isWorkout ? 'none' : '';
-      document.getElementById('tab-btn-workout').classList.toggle('active', isWorkout);
-      document.getElementById('tab-btn-rehab').classList.toggle('active', !isWorkout);
+      if (!isWorkout) document.getElementById('workout-picker').value = 'rehab';
     }
 
     // ========== SHOULDER REHAB CHECK-OFF (resets daily) ==========
@@ -326,9 +452,9 @@
       return 'sam_rehab_' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
     }
     function getRehabDone() {
-      try { return new Set(JSON.parse(localStorage.getItem(rehabKey())) || []); } catch { return new Set(); }
+      try { return new Set(JSON.parse(WorkoutStore.getItem(rehabKey())) || []); } catch { return new Set(); }
     }
-    function saveRehabDone(set) { localStorage.setItem(rehabKey(), JSON.stringify([...set])); }
+    function saveRehabDone(set) { WorkoutStore.setItem(rehabKey(), JSON.stringify([...set])); }
     function toggleRehab(el) {
       const id = el.dataset.id;
       const done = getRehabDone();
@@ -347,14 +473,14 @@
       document.getElementById('rehab-bar-fill').style.width = pct + '%';
     }
     function resetRehab() {
-      localStorage.removeItem(rehabKey());
+      WorkoutStore.removeItem(rehabKey());
       document.querySelectorAll('#tab-rehab .rehab-ex.done').forEach(e => e.classList.remove('done'));
       updateRehabProgress();
     }
     function initRehab() {
       const done = getRehabDone();
       document.querySelectorAll('#tab-rehab .rehab-ex').forEach(el => {
-        if (done.has(el.dataset.id)) el.classList.add('done');
+        el.classList.toggle('done', done.has(el.dataset.id));
       });
       updateRehabProgress();
     }
@@ -362,6 +488,9 @@
 
     // ========== TIMER STATE ==========
     let exercises = [];
+    let loadedWorkoutName = 'Full-body kettlebell circuit';
+    let loadedWorkoutSetsRest = false;
+    let loadedWorkoutSignature = '';
     let nextExerciseId = 1;
     let paused = false;
     let currentSeconds = 0;
@@ -377,8 +506,8 @@
     const ROUND_REST_KEY = 'sam_round_rest';
     const REST_HINTS = {
       exercise: "Rests after each exercise, using its Rest value.",
-      round: "Exercises run back-to-back — one rest between rounds. Faster.",
-      none: "No rests — fully continuous.",
+      round: "The final row’s Rest after sets the break between rounds. Other row rests are off; added Rest rows still run.",
+      none: "Per-exercise rests are off. Added Rest rows still run.",
     };
 
     function getRoundRest() {
@@ -386,22 +515,48 @@
       return el ? boundedNumber(el.value, 0, 1800, 30) : 30;
     }
 
+    // Both controls edit the same between-round duration. Inactive row values
+    // remain available if the user switches back to per-exercise rest.
+    function refreshRestInputs() {
+      document.querySelectorAll('.exercise-row').forEach((row, i) => {
+        const input = row.querySelectorAll('input')[2];
+        const isRest = exercises[i]?.kind === 'rest';
+        const isRoundEnd = restMode === 'round' && i === exercises.length - 1 && !isRest;
+        if (isRoundEnd) input.value = getRoundRest();
+        input.readOnly = isRest || (restMode !== 'exercise' && !isRoundEnd);
+        input.classList.toggle('rest-unused', !isRest && input.readOnly);
+        input.title = isRoundEnd ? 'Rest between rounds (linked to the setting below)'
+          : input.readOnly ? 'Not used in this rest mode' : 'Rest after this exercise';
+      });
+    }
+
+    function editExerciseRest(index, value) {
+      const seconds = boundedNumber(value, 0, 1800, 0);
+      if (restMode === 'round' && index === exercises.length - 1) {
+        document.getElementById('round-rest').value = seconds;
+        saveRoundRest();
+      } else updateTotalTime();
+    }
+
     function saveRoundRest() {
       const el = document.getElementById('round-rest');
       if (el) {
         el.value = getRoundRest();
-        localStorage.setItem(ROUND_REST_KEY, el.value);
+        WorkoutStore.setItem(ROUND_REST_KEY, el.value);
       }
+      refreshRestInputs();
       updateTotalTime();
     }
 
-    function setRestMode(mode) {
+    function setRestMode(mode, persist = true) {
+      syncExercisesFromRows();
       restMode = mode;
-      localStorage.setItem(REST_MODE_KEY, mode);
+      if (persist) WorkoutStore.setItem(REST_MODE_KEY, mode);
       document.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
       document.getElementById('round-rest-row').style.display = mode === 'round' ? 'flex' : 'none';
       const hint = document.getElementById('rest-hint');
       if (hint) hint.textContent = REST_HINTS[mode] || '';
+      refreshRestInputs();
       updateTotalTime();
     }
 
@@ -413,12 +568,13 @@
     }
 
     function initRestMode() {
-      const savedRR = localStorage.getItem(ROUND_REST_KEY);
+      const savedRR = WorkoutStore.getItem(ROUND_REST_KEY);
       const rrEl = document.getElementById('round-rest');
-      if (savedRR && rrEl) rrEl.value = savedRR;
-      setRestMode(localStorage.getItem(REST_MODE_KEY) || 'exercise');
+      if (rrEl) rrEl.value = savedRR ?? 30;
+      setRestMode(WorkoutStore.getItem(REST_MODE_KEY) || 'exercise', false);
     }
     let workoutActive = false;
+    window.WorkoutSessionActive = () => workoutActive;
 
     async function requestWakeLock() {
       if (!('wakeLock' in navigator) || wakeLock) return;
@@ -578,15 +734,44 @@
       renderExercises();
     }
 
-    function addExercise(name = '', work = 30, rest = 15, sets = 4) {
+    function addExercise(name = '', work = 30, rest = 15, sets = 4, kind = 'exercise') {
       const id = nextExerciseId++;
-      exercises.push({ id, name, work, rest, sets });
+      exercises.push({ id, name, work, rest, sets, kind });
       renderExercises();
     }
 
+    function addEditorRow(kind = 'exercise') {
+      if (exercises.length) insertEntry(exercises.length - 1, 'below', kind);
+      else {
+        addExercise(kind === 'rest' ? 'Rest' : '', 30, kind === 'rest' ? 0 : 15, 3, kind);
+        document.querySelector('.exercise-row input')?.focus();
+      }
+    }
+
     function removeExercise(id) {
+      syncExercisesFromRows();
       exercises = exercises.filter(e => e.id !== id);
       renderExercises();
+    }
+
+    function insertEntry(index, position, kind = 'exercise') {
+      syncExercisesFromRows();
+      const anchor = exercises[index];
+      if (!anchor) return;
+      const insertAt = index + (position === 'below' ? 1 : 0);
+      const isRest = kind === 'rest';
+      const id = nextExerciseId++;
+      exercises.splice(insertAt, 0, {
+        id, name: isRest ? 'Rest' : '', kind,
+        work: isRest ? 30 : anchor.work,
+        rest: isRest ? 0 : anchor.rest,
+        sets: anchor.sets
+      });
+      renderExercises();
+      const row = document.querySelectorAll('.exercise-row')[insertAt];
+      const input = row?.querySelectorAll('input')[isRest ? 1 : 0];
+      input?.focus();
+      input?.select();
     }
 
     let draggedExerciseIndex = null;
@@ -646,28 +831,28 @@
     function renderExercises() {
       const list = document.getElementById('exercise-list');
       list.innerHTML = exercises.map((e, i) => `
-        <div class="exercise-row" ondragover="dragExerciseOver(event, ${i})" ondragleave="this.classList.remove('drag-over')" ondrop="dropExercise(event, ${i})">
-          <div class="exercise-top">
-            <button class="drag-handle" draggable="true" ondragstart="dragExerciseStart(event, ${i})" ondragend="clearDragState()" title="Drag to reorder" aria-label="Reorder exercise ${i + 1}">&#8942;</button>
-            <input type="text" aria-label="Exercise ${i + 1} name" placeholder="Exercise ${i + 1}" value="${escapeHtml(e.name)}" onchange="exercises[${i}].name = this.value">
-            <button class="save-btn" onclick="saveExercise(${i})" title="Save for later" aria-label="Save exercise ${i + 1}">&#9734;</button>
-            <button class="remove-btn" onclick="removeExercise(${e.id})" aria-label="Remove exercise ${i + 1}">&times;</button>
-          </div>
-          <div class="exercise-fields">
-            <label><span class="field-label">Work</span><span class="value-field"><input type="number" aria-label="Exercise ${i + 1} work seconds" value="${e.work}" min="5" max="1800" step="5" inputmode="numeric" onchange="updateTotalTime()"><span>s</span></span></label>
-            <label><span class="field-label">Rest</span><span class="value-field"><input type="number" aria-label="Exercise ${i + 1} rest seconds" value="${e.rest}" min="0" max="1800" step="5" inputmode="numeric" onchange="updateTotalTime()"><span>s</span></span></label>
-            <div><label class="field-label" for="sets-${e.id}">Sets</label><div class="stepper">
-              <button onclick="adjustSets(${i}, -1)" aria-label="Decrease sets for exercise ${i + 1}">−</button>
-              <input class="sets-input" id="sets-${e.id}" type="number" aria-label="Exercise ${i + 1} sets" value="${e.sets}" min="1" max="99" inputmode="numeric" onchange="updateTotalTime()">
-              <button onclick="adjustSets(${i}, 1)" aria-label="Increase sets for exercise ${i + 1}">+</button>
-            </div></div>
-          </div>
-        </div>
+        <tr class="exercise-row ${e.kind === 'rest' ? 'rest-entry' : ''}" ondragover="dragExerciseOver(event, ${i})" ondragleave="this.classList.remove('drag-over')" ondrop="dropExercise(event, ${i})">
+          <td><div class="table-name"><button class="drag-handle" draggable="true" ondragstart="dragExerciseStart(event, ${i})" ondragend="clearDragState()" title="Drag to reorder" aria-label="Reorder exercise ${i + 1}">⋮</button><input type="text" aria-label="Exercise ${i + 1} name" placeholder="Exercise ${i + 1}" value="${escapeHtml(e.name)}" onchange="exercises[${i}].name = this.value; updateTotalTime()"></div></td>
+          <td><input type="number" aria-label="Exercise ${i + 1} ${e.kind === 'rest' ? 'rest duration' : 'work'} seconds" value="${e.work}" min="5" max="1800" step="5" inputmode="numeric" onchange="updateTotalTime()"></td>
+          <td><input type="number" aria-label="Exercise ${i + 1} rest seconds" value="${e.rest}" min="0" max="1800" step="5" inputmode="numeric" onchange="editExerciseRest(${i}, this.value)" ${e.kind === 'rest' ? 'readonly' : ''}></td>
+          <td><input id="sets-${e.id}" type="number" aria-label="Exercise ${i + 1} sets" value="${e.sets}" min="1" max="99" inputmode="numeric" onchange="updateTotalTime()">
+            <div class="table-row-actions"><button class="row-plus" onclick="insertEntry(${i}, 'below')" aria-label="Add row below exercise ${i + 1}" title="Add row below">+</button><button class="row-remove" onclick="removeExercise(${e.id})" aria-label="Remove exercise ${i + 1}" title="Remove row">×</button></div>
+          </td>
+        </tr>
       `).join('');
+      refreshRestInputs();
       updateTotalTime();
     }
 
     // Shift+Arrow to navigate between number inputs in the grid
+    document.addEventListener('input', event => {
+      if (loadedWorkoutSignature && event.target.matches('.exercise-row input, #round-rest')) {
+        document.getElementById('workout-update').hidden = false;
+      }
+    });
+    document.addEventListener('focusout', event => {
+      if (event.target.matches('.exercise-row input')) updateTotalTime();
+    });
     document.addEventListener('keydown', (e) => {
       if (!e.shiftKey || !e.target.matches('.exercise-row input[type="number"]')) return;
       const row = e.target.closest('.exercise-row');
@@ -703,7 +888,7 @@
         const active = exercises.filter(ex => round <= ex.sets);
         active.forEach((ex, i) => {
           totalSec += ex.work;
-          if (restMode === 'exercise') {
+          if (restMode === 'exercise' && ex.kind !== 'rest') {
             const isLastExInLastRound = round === maxSets && i === active.length - 1;
             if (ex.rest > 0 && !isLastExInLastRound) totalSec += ex.rest;
           }
@@ -717,13 +902,14 @@
       document.getElementById('decrease-all').disabled = !exercises.some(ex => ex.sets > 1);
       document.getElementById('increase-all').disabled = !exercises.some(ex => ex.sets < 99);
       document.getElementById('start-btn').disabled = exercises.length === 0;
+      renderWorkoutUpdate();
     }
 
     // ========== SAVED EXERCISES (localStorage) ==========
     const SAVED_EX_KEY = 'sam_saved_exercises';
 
     function getSavedExercises() {
-      try { return JSON.parse(localStorage.getItem(SAVED_EX_KEY)) || []; }
+      try { return JSON.parse(WorkoutStore.getItem(SAVED_EX_KEY)) || []; }
       catch { return []; }
     }
 
@@ -739,8 +925,8 @@
         showToast(`"${name}" already saved`);
         return;
       }
-      saved.push({ name, work, rest, sets });
-      localStorage.setItem(SAVED_EX_KEY, JSON.stringify(saved));
+      saved.push({ name, work, rest, sets, kind: exercises[idx].kind });
+      WorkoutStore.setItem(SAVED_EX_KEY, JSON.stringify(saved));
       showToast(`Saved "${name}"`);
       renderSavedList();
     }
@@ -748,14 +934,14 @@
     function deleteSavedExercise(idx) {
       const saved = getSavedExercises();
       saved.splice(idx, 1);
-      localStorage.setItem(SAVED_EX_KEY, JSON.stringify(saved));
+      WorkoutStore.setItem(SAVED_EX_KEY, JSON.stringify(saved));
       renderSavedList();
     }
 
     function loadSavedExercise(idx) {
       const saved = getSavedExercises();
       const ex = saved[idx];
-      addExercise(ex.name, ex.work, ex.rest, ex.sets);
+      addExercise(ex.name, ex.work, ex.rest, ex.sets, ex.kind);
     }
 
     function toggleSavedList() {
@@ -787,20 +973,96 @@
     // ========== SAVED WORKOUTS (localStorage) ==========
     const SAVED_WORKOUTS_KEY = 'sam_saved_workouts';
     const DEFAULT_WORKOUT_KEY = 'sam_default_workout';
+    const BUILT_IN_WORKOUTS = [{
+      name: 'Full-body kettlebell circuit',
+      restMode: 'round',
+      roundRest: 60,
+      exercises: ['Rows', 'Cleans', 'Swings', 'Goblet squats', 'Bicep curls',
+        'Tricep extensions', 'Pullovers', 'Alternating halos', 'Pushups']
+        .map(name => ({ name, work: 20, rest: 0, sets: 3 }))
+    }];
 
     function getSavedWorkouts() {
-      try { return JSON.parse(localStorage.getItem(SAVED_WORKOUTS_KEY)) || []; }
+      try { return JSON.parse(WorkoutStore.getItem(SAVED_WORKOUTS_KEY)) || []; }
       catch { return []; }
     }
 
+    function workoutSignature(items) {
+      return JSON.stringify(items.map(ex => [ex.name, ex.work, ex.rest, ex.sets, ex.kind || 'exercise']));
+    }
+
+    function currentWorkoutSignature() {
+      return workoutSignature(getCurrentWorkoutSnapshot()) + JSON.stringify([restMode, getRoundRest()]);
+    }
+
+    function renderWorkoutUpdate() {
+      const changed = loadedWorkoutSignature && currentWorkoutSignature() !== loadedWorkoutSignature;
+      document.getElementById('workout-update').hidden = !changed || !exercises.length;
+      document.getElementById('workout-update-name').textContent = 'Unsaved changes';
+    }
+
+    function updateLoadedWorkout() {
+      const workout = { name: loadedWorkoutName, exercises: getCurrentWorkoutSnapshot(),
+        restMode, roundRest: getRoundRest(), updatedAt: new Date().toISOString() };
+      if (!workout.exercises.length) return;
+      const saved = getSavedWorkouts();
+      const index = saved.findIndex(w => w.name.toLowerCase() === workout.name.toLowerCase());
+      if (index < 0) saved.push(workout);
+      else saved[index] = workout;
+      WorkoutStore.setItem(SAVED_WORKOUTS_KEY, JSON.stringify(saved));
+      loadedWorkoutSignature = currentWorkoutSignature();
+      renderWorkoutUpdate();
+      renderSavedWorkoutList();
+      renderWorkoutPicker();
+      showToast(`Updated "${workout.name}"`);
+    }
+
+    function getWorkoutTitle(items) {
+      const match = [...BUILT_IN_WORKOUTS, ...getSavedWorkouts()].find(workout =>
+        workoutSignature(workout.exercises) === workoutSignature(items));
+      if (match) return match.name;
+      const work = items.filter(ex => ex.kind !== 'rest');
+      if (!work.length) return 'Rest routine';
+      return (work[0].name || 'Workout') + (work.length > 1 ? ` +${work.length - 1}` : '');
+    }
+
+    function getRecentWorkouts() {
+      const seen = new Set();
+      return getWorkoutLog()
+        .filter(entry => entry.completed && Array.isArray(entry.exercises) && entry.exercises.length)
+        .sort((a, b) => new Date(b.date) - new Date(a.date))
+        .filter(entry => {
+          const key = workoutSignature(entry.exercises) + JSON.stringify([entry.restMode, entry.roundRest]);
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        }).slice(0, 5);
+    }
+
+    function renderRecentWorkouts() {
+      const recent = getRecentWorkouts();
+      document.getElementById('recent-workouts').hidden = !recent.length;
+      document.getElementById('recent-pills').innerHTML = recent.map((entry, i) => {
+        const name = entry.name || getWorkoutTitle(entry.exercises);
+        const date = new Date(entry.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        return `<button class="recent-pill" onclick="loadRecentWorkout(${i})" title="${escapeHtml(name)} · ${escapeHtml(date)}" aria-label="Load recent workout: ${escapeHtml(name)}">${escapeHtml(name)}</button>`;
+      }).join('');
+    }
+
+    function loadRecentWorkout(idx) {
+      const entry = getRecentWorkouts()[idx];
+      if (entry) loadWorkout({ ...entry, name: entry.name || getWorkoutTitle(entry.exercises) });
+    }
+
     function getDefaultWorkoutName() {
-      return localStorage.getItem(DEFAULT_WORKOUT_KEY) || '';
+      return WorkoutStore.getItem(DEFAULT_WORKOUT_KEY) || '';
     }
 
     function getCurrentWorkoutSnapshot() {
       syncExercisesFromRows();
       return exercises.map(e => ({
         name: e.name || 'Exercise',
+        kind: e.kind,
         work: e.work,
         rest: e.rest,
         sets: e.sets
@@ -822,28 +1084,68 @@
       const workout = {
         name: name.trim(),
         exercises: workoutExercises,
+        restMode,
+        roundRest: getRoundRest(),
         updatedAt: new Date().toISOString()
       };
 
       if (existingIndex >= 0) saved[existingIndex] = workout;
       else saved.push(workout);
 
-      localStorage.setItem(SAVED_WORKOUTS_KEY, JSON.stringify(saved));
+      WorkoutStore.setItem(SAVED_WORKOUTS_KEY, JSON.stringify(saved));
+      loadedWorkoutName = workout.name;
+      loadedWorkoutSignature = currentWorkoutSignature();
+      renderWorkoutUpdate();
       showToast(`Saved workout "${workout.name}"`);
       renderSavedWorkoutList();
+      renderWorkoutPicker();
     }
 
-    function loadWorkout(workout, showLoadedToast = true) {
+    // persistRest = false applies a workout's rest settings without saving them
+    // as this person's preference (used for the starting default).
+    function loadWorkout(workout, showLoadedToast = true, persistRest = true) {
       if (!workout) return;
+      switchTab('workout');
       exercises = workout.exercises.map(ex => ({
         id: nextExerciseId++,
         name: ex.name,
+        kind: ex.kind,
         work: ex.work,
         rest: ex.rest,
         sets: ex.sets
       }));
+      const hasRestMode = ['exercise', 'round', 'none'].includes(workout.restMode);
+      if (hasRestMode) {
+        restMode = workout.restMode;
+        document.getElementById('round-rest').value = boundedNumber(workout.roundRest, 0, 1800, 30);
+      }
       renderExercises();
+      if (hasRestMode) {
+        if (persistRest) saveRoundRest();
+        setRestMode(workout.restMode, persistRest);
+      }
+      loadedWorkoutSetsRest = hasRestMode;
+      loadedWorkoutName = workout.name;
+      loadedWorkoutSignature = currentWorkoutSignature();
+      renderWorkoutUpdate();
+      const picker = document.getElementById('workout-picker');
+      if (picker) {
+        renderWorkoutPicker();
+        picker.value = getSavedWorkouts().some(w => w.name === workout.name) ? 'saved:' + workout.name
+          : workout.name === 'Full-body kettlebell circuit' ? 'full-body' : workout.name === 'Tennis workout' ? 'tennis' : 'current';
+      }
       if (showLoadedToast) showToast(`Loaded "${workout.name}"`);
+    }
+
+    function loadWorkoutOption(idx, showLoadedToast = true, persistRest = true) {
+      const original = BUILT_IN_WORKOUTS[idx];
+      loadWorkout(getSavedWorkouts().find(w => w.name === original.name) || original, showLoadedToast, persistRest);
+    }
+
+    // A default the person picked wins. Everyone else starts on the kettlebell circuit.
+    function loadStartingWorkout() {
+      initRestMode();
+      if (!loadDefaultWorkout()) loadWorkoutOption(0, false, false);
     }
 
     function loadSavedWorkout(idx) {
@@ -855,7 +1157,7 @@
       const saved = getSavedWorkouts();
       const workout = saved[idx];
       if (!workout) return;
-      localStorage.setItem(DEFAULT_WORKOUT_KEY, workout.name);
+      WorkoutStore.setItem(DEFAULT_WORKOUT_KEY, workout.name);
       showToast(`Default workout set to "${workout.name}"`);
       renderSavedWorkoutList();
     }
@@ -863,11 +1165,12 @@
     function deleteSavedWorkout(idx) {
       const saved = getSavedWorkouts();
       const [removed] = saved.splice(idx, 1);
-      localStorage.setItem(SAVED_WORKOUTS_KEY, JSON.stringify(saved));
+      WorkoutStore.setItem(SAVED_WORKOUTS_KEY, JSON.stringify(saved));
       if (removed && getDefaultWorkoutName() === removed.name) {
-        localStorage.removeItem(DEFAULT_WORKOUT_KEY);
+        WorkoutStore.removeItem(DEFAULT_WORKOUT_KEY);
       }
       renderSavedWorkoutList();
+      renderWorkoutPicker();
       if (removed) showToast(`Deleted "${removed.name}"`);
     }
 
@@ -883,11 +1186,15 @@
       const saved = getSavedWorkouts();
       const list = document.getElementById('saved-workout-list');
       const defaultWorkoutName = getDefaultWorkoutName();
-      if (saved.length === 0) {
-        list.innerHTML = '<div style="padding:12px;text-align:center;color:#999;font-size:0.8rem;">No saved workouts yet. Save the current exercise list to reuse it later.</div>';
-        return;
-      }
-      list.innerHTML = saved.map((workout, i) => {
+      const builtIns = BUILT_IN_WORKOUTS.map((workout, i) => saved.some(w => w.name === workout.name) ? '' : `
+        <button class="saved-item workout-option" onclick="loadWorkoutOption(${i})">
+          <span>${escapeHtml(workout.name)}
+            <span class="saved-item-info">9 exercises · 20s each · 3 rounds · 60s between rounds</span>
+          </span>
+          <span aria-hidden="true">↗</span>
+        </button>
+      `).join('');
+      list.innerHTML = builtIns + saved.map((workout, i) => {
         const totalSets = workout.exercises.reduce((sum, ex) => sum + ex.sets, 0);
         return `
           <div class="saved-item" onclick="loadSavedWorkout(${i})">
@@ -909,7 +1216,7 @@
       const defaultWorkoutName = getDefaultWorkoutName();
       const defaultWorkout = saved.find(workout => workout.name === defaultWorkoutName);
       if (defaultWorkout) {
-        loadWorkout(defaultWorkout, false);
+        loadWorkout(defaultWorkout, false, false);
         return true;
       }
       return false;
@@ -923,8 +1230,8 @@
         const active = exercises.filter(ex => round <= ex.sets);
         active.forEach((ex, i) => {
           const name = ex.name || 'Exercise';
-          queue.push({ name, type: 'work', duration: ex.work, set: round, totalSets: maxSets });
-          if (restMode === 'exercise') {
+          queue.push({ name, type: ex.kind === 'rest' ? 'rest' : 'work', duration: ex.work, set: round, totalSets: maxSets });
+          if (restMode === 'exercise' && ex.kind !== 'rest') {
             const isLastExInLastRound = round === maxSets && i === active.length - 1;
             if (ex.rest > 0 && !isLastExInLastRound) {
               queue.push({ name, type: 'rest', duration: ex.rest, set: round, totalSets: maxSets });
@@ -970,6 +1277,7 @@
       document.getElementById('timer-btns').style.display = 'flex';
       document.getElementById('pause-btn').style.display = 'none';
       document.getElementById('restart-round-btn').style.display = 'none';
+      document.getElementById('exercise-nav').style.display = 'none';
       renderUpcoming();
     }
 
@@ -1002,6 +1310,22 @@
       playWorkoutAudio();
     }
 
+    function nextExercisePhase() {
+      const current = timeline.findIndex(item => workoutAudio.currentTime < item.end);
+      if (current < 0) return null;
+      return timeline.slice(current + 1).find(item => item.type === 'work') || null;
+    }
+
+    function skipToNextExercise() {
+      if (!workoutActive || !audioURL) return;
+      const next = nextExercisePhase();
+      if (!next) return;
+      const wasPaused = workoutAudio.paused;
+      workoutAudio.currentTime = next.start;
+      syncAudioDisplay();
+      if (!wasPaused) playWorkoutAudio();
+    }
+
     function syncAudioDisplay() {
       if (!workoutActive || !timeline.length) return;
       const time = workoutAudio.currentTime;
@@ -1011,6 +1335,7 @@
         document.getElementById('phase').className = 'phase done';
         document.getElementById('countdown').textContent = '✓';
         document.getElementById('progress').style.width = '100%';
+        document.getElementById('exercise-nav').style.display = 'none';
         // The completion melody is already in the track. Finish after it plays.
         return;
       }
@@ -1027,6 +1352,8 @@
       fill.style.background = phase.type === 'rest' ? 'var(--rest)' : 'var(--accent)';
       document.getElementById('countdown').style.color = phase.type === 'rest' ? 'var(--rest)' : 'var(--accent)';
       document.getElementById('restart-round-btn').style.display = phase.type === 'ready' ? 'none' : 'block';
+      document.getElementById('exercise-nav').style.display = phase.type === 'ready' ? 'none' : 'flex';
+      document.getElementById('next-exercise-btn').disabled = !nextExercisePhase();
       renderUpcoming();
     }
 
@@ -1057,7 +1384,7 @@
       // Log as incomplete
       const elapsed = Math.round((new Date() - workoutStartTime) / 1000);
       logWorkout({
-        exercises: exercises.map(e => ({ name: e.name, work: e.work, rest: e.rest, sets: e.sets })),
+        exercises: exercises.map(e => ({ name: e.name, work: e.work, rest: e.rest, sets: e.sets, kind: e.kind })),
         totalDuration: elapsed,
         completed: false
       });
@@ -1070,7 +1397,7 @@
       const container = document.createElement('div');
       container.className = 'confetti-container';
       document.body.appendChild(container);
-      const colors = ['#d6fa52', '#b7d1fd', '#f2f4ed', '#88ab78'];
+      const colors = ['#52a7ff', '#b5d8ff', '#f2f4ed', '#247bdb'];
       for (let i = 0; i < 60; i++) {
         const piece = document.createElement('div');
         piece.className = 'confetti';
@@ -1107,7 +1434,7 @@
 
       // Log completed workout
       logWorkout({
-        exercises: exercises.map(e => ({ name: e.name, work: e.work, rest: e.rest, sets: e.sets })),
+        exercises: exercises.map(e => ({ name: e.name, work: e.work, rest: e.rest, sets: e.sets, kind: e.kind })),
         totalDuration: elapsed,
         completed: true
       });
@@ -1122,6 +1449,43 @@
       }, 3000);
     }
 
+    function renderWorkoutPicker() {
+      const picker = document.getElementById('workout-picker');
+      const value = picker.value || 'full-body';
+      picker.innerHTML = '<option value="full-body">Full-body kettlebell circuit</option><option value="tennis">Tennis workout</option><option value="rehab">Shoulder Rehab</option><option value="current">' + escapeHtml(loadedWorkoutName || 'Current workout') + '</option>' + getSavedWorkouts().map(w => `<option value="saved:${escapeHtml(w.name)}">${escapeHtml(w.name)}</option>`).join('');
+      picker.value = value;
+    }
+
+    function selectWorkout(value) {
+      if (workoutActive) { document.getElementById('workout-picker').value = 'current'; return; }
+      if (value === 'rehab') { switchTab('rehab'); initRehab(); return; }
+      switchTab('workout');
+      if (value === 'full-body') loadWorkoutOption(0);
+      else if (value.startsWith('saved:')) loadWorkout(getSavedWorkouts().find(w => w.name === value.slice(6)));
+      else if (value === 'tennis') {
+        const saved = getSavedWorkouts().find(w => w.name === 'Tennis workout');
+        if (saved) loadWorkout(saved);
+        else {
+          exercises = []; loadBuiltInWorkout(); loadedWorkoutName = 'Tennis workout';
+          setRestMode('exercise'); loadedWorkoutSetsRest = true;
+          loadedWorkoutSignature = currentWorkoutSignature(); renderWorkoutUpdate();
+        }
+      }
+    }
+
+    window.addEventListener('workout-data-changed', event => {
+      const wasClean = !loadedWorkoutSignature || currentWorkoutSignature() === loadedWorkoutSignature;
+      renderRecentWorkouts(); renderSavedWorkoutList(); renderSavedList(); renderWorkoutPicker(); initRehab();
+      if (!event.detail.switched && !workoutActive && wasClean) {
+        if (!loadedWorkoutSetsRest) initRestMode();
+        loadedWorkoutSignature = currentWorkoutSignature(); renderWorkoutUpdate();
+      }
+      if (event.detail.switched && !workoutActive) {
+        exercises = []; loadedWorkoutSignature = '';
+        loadStartingWorkout();
+      }
+    });
+
     function loadBuiltInWorkout() {
       addExercise('KB Rot. Press (L)', 20, 0, 4);
       addExercise('KB Rot. Press (R)', 20, 15, 4);
@@ -1133,8 +1497,9 @@
       addExercise('Dead Bugs', 45, 15, 4);
     }
 
-    if (!loadDefaultWorkout()) loadBuiltInWorkout();
-    initRestMode();
+    loadStartingWorkout();
+    renderRecentWorkouts();
+    renderWorkoutPicker();
     document.getElementById('log-link').href = logHref();
   </script>
 </body>
