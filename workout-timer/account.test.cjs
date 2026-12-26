@@ -68,7 +68,7 @@ test('device import, offline retry, account switching and cross-device deletion 
   await call({op:'sync',mutations:{'setting:sam_rest_mode':'exercise'}}, priorSession);
   const raw = new Map([['sam_rest_mode','round'],['sam_workout_log', JSON.stringify([{ id: 1, name: 'Existing', completed: true }])], ['sam_saved_workouts', JSON.stringify([{name:'Device routine',exercises:[]}])]]);
   const elements = new Map();
-  const el = id => { if (!elements.has(id)) elements.set(id, { hidden:false, textContent:'', reset() {}, showModal() {}, close() {} }); return elements.get(id); };
+  const el = id => { if (!elements.has(id)) elements.set(id, { hidden:false, elements:{import:{}}, textContent:'', reset() {}, showModal() {}, close() {} }); return elements.get(id); };
   let boot;
   const ctx = vm.createContext({
     console, setTimeout: () => 0, clearTimeout() {}, setInterval() {}, CustomEvent: class { constructor(name, value) { Object.assign(this, value); } },
@@ -119,4 +119,39 @@ test('device import, offline retry, account switching and cross-device deletion 
   assert.equal(el('account-signout').disabled, false);
   assert.equal((await call(null, cookie)).status, 401);
 
+});
+
+test('login prompt opens when logged out, can be dismissed, and never interrupts a workout', async () => {
+  async function visit(raw, { active = false, status = 401, user = null } = {}) {
+    const elements = new Map();
+    const el = id => { if (!elements.has(id)) elements.set(id, { hidden: false, elements: { import: {} } }); return elements.get(id); };
+    const dialog = { open: false, shown: 0, showModal() { this.open = true; this.shown++; }, close() { this.open = false; this.onclose?.(); } };
+    let boot;
+    const ctx = vm.createContext({
+      console, setTimeout: () => 0, clearTimeout() {}, setInterval() {}, CustomEvent: class {},
+      localStorage: { getItem: k => raw.get(k) ?? null, setItem: (k, v) => raw.set(k, String(v)), removeItem: k => raw.delete(k), key: i => [...raw.keys()][i], get length() { return raw.size; } },
+      document: { getElementById: el, createElement: tag => tag === 'dialog' ? dialog : {}, body: { append() {} }, querySelector: s => s === '.account-access' ? null : { prepend() {} }, addEventListener: (name, cb) => { if (name === 'DOMContentLoaded') boot = cb; } },
+      window: { addEventListener() {}, dispatchEvent() {}, WorkoutSessionActive: () => active },
+      fetch: async () => ({ ok: status === 200, status, json: async () => ({ user, state: { records: {} } }) })
+    });
+    vm.runInContext(fs.readFileSync(__dirname + '/account.js', 'utf8'), ctx); await boot();
+    return { dialog, el, store: ctx.window.WorkoutStore };
+  }
+  const raw = new Map([['sam_workout_log', '[{"id":1,"name":"Mine"}]']]);
+  const first = await visit(raw);
+  assert.equal(first.dialog.shown, 1);
+  assert.equal(first.el('account-form').elements.import.checked, true, 'device workouts are offered for copying by default');
+  first.el('account-later').onclick();
+  assert.equal(first.dialog.open, false);
+  assert.equal(JSON.parse(first.store.getItem('sam_workout_log'))[0].name, 'Mine', 'dismissing leaves device data alone');
+  const second = await visit(raw);
+  assert.equal(second.dialog.shown, 0, 'dismissal is remembered');
+  second.el('account-signin').onclick();
+  assert.equal(second.dialog.shown, 1, 'the Log in button still works');
+  raw.set('workout_login_snoozed_until', String(Date.now() - 1));
+  assert.equal((await visit(raw)).dialog.shown, 1, 'the prompt returns after the snooze');
+  assert.equal((await visit(new Map(), { active: true })).dialog.shown, 0);
+  const user = { uid: 'u', email: 'a@example.com' };
+  assert.equal((await visit(new Map([['workout_account', JSON.stringify(user)]]), { status: 200, user })).dialog.shown, 0);
+  assert.equal((await visit(new Map([['workout_account', JSON.stringify(user)]]))).dialog.shown, 1, 'an expired session prompts again');
 });

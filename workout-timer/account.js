@@ -1,12 +1,15 @@
 /* Account-scoped cache with an offline mutation queue. Session stays in an HttpOnly cookie. */
 (() => {
   const PROFILE = 'workout_account';
+  const PROMPT_SNOOZE = 'workout_login_snoozed_until';
+  const SNOOZE_DAYS = 7;
+  const IMPORTED = 'workout_device_imported';
   const cacheKey = uid => 'workout_account_data:' + uid;
   const collections = { sam_workout_log: 'log:', sam_saved_workouts: 'workout:', sam_saved_exercises: 'exercise:' };
   const settings = ['sam_default_workout', 'sam_rest_mode', 'sam_round_rest'];
   let user = parse(localStorage.getItem(PROFILE), null);
   let cache = user ? parse(localStorage.getItem(cacheKey(user.uid)), { records: {}, pending: {} }) : { records: {}, pending: {} };
-  let timeout, syncPromise = null, syncAgain = false;
+  let timeout, syncPromise = null, syncAgain = false, expired = false;
   function parse(value, fallback) { try { return JSON.parse(value) ?? fallback; } catch { return fallback; } }
   const accepted = key => Object.hasOwn(collections, key) || settings.includes(key) || key.startsWith('sam_rehab_');
   function toRecords(key, value) {
@@ -30,7 +33,11 @@
   const store = window.WorkoutStore = {
     getItem(key) { return user && accepted(key) ? fromRecords(key) : localStorage.getItem(key); },
     setItem(key, value) {
-      if (!user || !accepted(key)) { localStorage.setItem(key, value); return; }
+      if (!user || !accepted(key)) {
+        localStorage.setItem(key, value);
+        if (Object.hasOwn(collections, key)) localStorage.removeItem(IMPORTED);
+        return;
+      }
       const previous = toRecords(key, fromRecords(key));
       const next = toRecords(key, String(value));
       for (const id of new Set([...Object.keys(previous), ...Object.keys(next)])) {
@@ -80,7 +87,7 @@
       status(`Saved to your account · ${recordKeys.filter(k => k.startsWith('log:')).length} workouts · ${recordKeys.filter(k => k.startsWith('workout:')).length} routines`); changed();
     } catch (error) {
       status(error.status === 401 ? 'Session expired. Sign in again.' : 'Offline · edits saved on this device');
-      if (error.status === 401) document.getElementById('account-signin').hidden = false;
+      if (error.status === 401) { expired = true; document.getElementById('account-signin').hidden = false; }
       throw error;
     } finally {
       if (syncAgain) { syncAgain = false; scheduleSync(); }
@@ -94,6 +101,10 @@
     }
     return result;
   }
+  // Workouts saved while logged out that have not been copied to an account yet.
+  function hasUnimportedWorkouts() {
+    return !localStorage.getItem(IMPORTED) && Object.keys(guestRecords()).some(key => /^(log|workout|exercise):/.test(key));
+  }
   function importGuest() {
     const records = allRecords();
     for (let [key, value] of Object.entries(guestRecords())) {
@@ -103,6 +114,7 @@
       }
       if (!records[key] || key.startsWith('setting:')) cache.pending[key] = value;
     }
+    localStorage.setItem(IMPORTED, '1');
     persist();
   }
   async function boot() {
@@ -113,10 +125,27 @@
     const access = document.querySelector('.account-access');
     if (access) access.append(document.getElementById('account-signin'), document.getElementById('account-signout'));
     const dialog = document.createElement('dialog'); dialog.className = 'account-dialog';
-    dialog.innerHTML = `<form id="account-form"><div class="account-heading"><h2>Your workout account</h2><button type="button" id="account-close" aria-label="Close login">×</button></div><p>Save routines and workout history across your devices.</p><label>Email<input type="email" name="email" required autocomplete="email" maxlength="120"></label><label>Password<input type="password" name="password" required autocomplete="current-password"></label><label class="account-import"><input type="checkbox" name="import"> Add this device’s existing workouts to my account</label><p id="account-error" role="alert"></p><button type="submit" id="account-submit">Log in / create account</button></form>`;
+    dialog.innerHTML = `<form id="account-form"><div class="account-heading"><h2>Log in to save your workouts</h2><button type="button" id="account-close" aria-label="Close login">×</button></div><p>Your routines and history will follow you to every device. You can also skip this and just use the timer.</p><label>Email<input type="email" name="email" required autocomplete="email" maxlength="120"></label><label>Password<input type="password" name="password" required autocomplete="current-password"></label><label class="account-import" id="account-import"><input type="checkbox" name="import"> Add this device’s existing workouts to my account</label><p id="account-error" role="alert"></p><button type="submit" id="account-submit">Log in / create account</button><button type="button" id="account-later">Not now</button></form>`;
     document.body.append(dialog);
-    document.getElementById('account-signin').onclick = () => { if (window.WorkoutSessionActive?.()) { status('Stop your workout before changing accounts.'); return; } dialog.showModal(); };
+    document.getElementById('account-signin').onclick = () => { if (window.WorkoutSessionActive?.()) { status('Stop your workout before changing accounts.'); return; } openLogin(); };
     document.getElementById('account-close').onclick = () => dialog.close();
+    document.getElementById('account-later').onclick = () => dialog.close();
+    // Every way out of the dialog (Not now, the cross, Esc) counts as a dismissal.
+    dialog.onclose = () => { if (!user || expired) localStorage.setItem(PROMPT_SNOOZE, String(Date.now() + SNOOZE_DAYS * 86400000)); };
+    function openLogin() {
+      if (dialog.open) return;
+      const form = document.getElementById('account-form');
+      const importable = hasUnimportedWorkouts();
+      form.elements.import.checked = importable;
+      document.getElementById('account-import').hidden = !importable;
+      document.getElementById('account-error').textContent = '';
+      dialog.showModal();
+    }
+    function promptLogin() {
+      if ((user && !expired) || window.WorkoutSessionActive?.()) return;
+      if (Number(localStorage.getItem(PROMPT_SNOOZE)) > Date.now()) return;
+      openLogin();
+    }
     document.getElementById('account-sync').onclick = () => sync().catch(() => {});
     document.getElementById('account-signout').onclick = async () => {
       const button = document.getElementById('account-signout');
@@ -136,10 +165,14 @@
       const error = document.getElementById('account-error'); error.textContent = ''; submit.disabled = true;
       try {
         const result = await api({ op: 'login', email: form.elements.email.value, password: form.elements.password.value });
-        user = result.user; localStorage.setItem(PROFILE, JSON.stringify(user));
+        user = result.user; expired = false; localStorage.removeItem(PROMPT_SNOOZE); localStorage.setItem(PROFILE, JSON.stringify(user));
         cache = parse(localStorage.getItem(cacheKey(user.uid)), { records: {}, pending: {} });
         renderAccount();
-        await sync();
+        try { await sync(); } catch (failure) {
+          // Could not load the account. Stay logged out so this device's workouts stay in view.
+          user = null; cache = { records: {}, pending: {} }; localStorage.removeItem(PROFILE); renderAccount(); status('Saved on this device');
+          throw failure;
+        }
         if (form.elements.import.checked) { importGuest(); await sync(); changed(true); }
         changed(true); dialog.close(); form.reset();
       } catch (failure) { error.textContent = failure.message; if (user) changed(true); }
@@ -147,6 +180,7 @@
     };
     renderAccount(); status(user ? 'Connecting…' : 'Sign in to sync across devices');
     if (user) await sync().catch(() => {});
+    promptLogin();
     window.addEventListener('online', () => sync().catch(() => {}));
     window.addEventListener('focus', () => sync().catch(() => {}));
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync().catch(() => {}); });
