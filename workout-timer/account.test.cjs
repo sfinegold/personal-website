@@ -17,7 +17,9 @@ function backend() {
       rows.set(key, clone(value)); return true;
     }
   };
-  const handler = createHandler(db, 'test-shared-password');
+  const outbox = [];
+  const mail = { enabled: true, fail: false, async send(email, code) { if (this.fail) throw new Error('down'); outbox.push({ email, code }); } };
+  const handler = createHandler(db, mail);
   async function call(body, cookie, extra = {}) {
     const result = { status: 200, headers: {}, data: null };
     const res = { setHeader(k, v) { result.headers[k] = v; }, status(n) { result.status = n; return this; }, json(data) { result.data = data; return this; } };
@@ -25,16 +27,20 @@ function backend() {
     return result;
   }
   async function login(email) {
-    const result = await call({ op: 'login', email, password: 'test-shared-password' });
+    assert.equal((await call({ op: 'request', email })).status, 200);
+    const result = await call({ op: 'verify', email, code: outbox.at(-1).code });
     assert.equal(result.status, 200); return result.headers['Set-Cookie'].split(';')[0];
   }
-  return { rows, db, call, login };
+  // Lets a test ask for another code without waiting out the cooldown.
+  const cooldown = () => { for (const [k, v] of rows) if (k.startsWith('workout:code:')) rows.set(k, { ...v, sentAt: 0 }); };
+  return { rows, db, call, login, mail, outbox, cooldown };
 }
-test('password sessions are isolated, secure, revocable, and reject cross-site updates', async () => {
+test('sessions are isolated, secure, revocable, and reject cross-site updates', async () => {
   const { call, login, rows } = backend();
   assert.equal((await call()).status, 401);
-  assert.equal((await call({ op: 'login', email: 'bad', password: 'wrong' })).status, 400);
-  assert.equal((await call({ op: 'login', email: 'a@example.com', password: 'wrong' })).status, 401);
+  assert.equal((await call({ op: 'request', email: 'bad' })).status, 400);
+  assert.equal((await call({ op: 'login', email: 'a@example.com', password: 'anything' })).status, 401, 'password sign-in is gone');
+  assert.equal((await call({ op: 'verify', email: 'a@example.com', code: '123456' })).status, 401);
   const a = await login(' A@Example.com '), b = await login('b@example.com');
   assert.equal((await call(null, a)).data.user.email, 'a@example.com');
   assert.equal((await call({ op: 'sync', mutations: { 'workout:mine': '{"name":"Mine"}' } }, a)).status, 200);
@@ -59,16 +65,40 @@ test('parallel device changes retry without discarding new records or resurrecti
 });
 test('sign-in attempts are rate limited', async () => {
   const { call } = backend();
-  for (let i = 0; i < 20; i++) assert.equal((await call({ op: 'login', email: 'a@example.com', password: 'wrong' })).status, 401);
-  assert.equal((await call({ op: 'login', email: 'a@example.com', password: 'wrong' })).status, 429);
+  for (let i = 0; i < 20; i++) assert.equal((await call({ op: 'verify', email: 'a@example.com', code: '000000' })).status, 401);
+  assert.equal((await call({ op: 'verify', email: 'a@example.com', code: '000000' })).status, 429);
+});
+test('codes go only to the address, work once, expire, and stop after five wrong tries', async () => {
+  const { call, outbox, rows, mail, cooldown } = backend(), email = 'a@example.com';
+  const asked = await call({ op: 'request', email: ' A@example.com ' });
+  assert.deepEqual(asked.data, { ok: true }, 'the code is never in the reply');
+  assert.equal(outbox[0].email, email); assert.match(outbox[0].code, /^\d{6}$/);
+  assert.equal(JSON.stringify([...rows]).includes(outbox[0].code), false, 'only a hash is stored');
+  assert.equal((await call({ op: 'request', email })).status, 429, 'cooldown between emails');
+  const wrong = outbox[0].code === '000000' ? '111111' : '000000';
+  assert.equal((await call({ op: 'verify', email: 'b@example.com', code: outbox[0].code })).status, 401, 'a code only opens its own account');
+  for (let i = 0; i < 5; i++) assert.equal((await call({ op: 'verify', email, code: wrong })).status, 401);
+  assert.equal((await call({ op: 'verify', email, code: outbox[0].code })).status, 401, 'locked after five wrong tries');
+  cooldown(); await call({ op: 'request', email });
+  const code = outbox.at(-1).code;
+  const both = await Promise.all([call({ op: 'verify', email, code }), call({ op: 'verify', email, code })]);
+  assert.equal(both.filter(r => r.status === 200).length, 1, 'a code works once, even in parallel');
+  assert.equal((await call({ op: 'verify', email, code })).status, 401);
+  cooldown(); await call({ op: 'request', email });
+  for (const [k, v] of rows) if (k.startsWith('workout:code:')) rows.set(k, { ...v, expires: 0 });
+  assert.equal((await call({ op: 'verify', email, code: outbox.at(-1).code })).status, 401);
+  mail.fail = true; cooldown();
+  assert.equal((await call({ op: 'request', email })).status, 502);
+  mail.fail = false;
+  assert.equal((await call({ op: 'request', email })).status, 200, 'a failed email leaves no cooldown');
 });
 test('device import, offline retry, account switching and cross-device deletion stay isolated', async () => {
-  const { call, login: loginServer } = backend(); let cookie = '', offline = false, holdRequest = null;
+  const { call, login: loginServer, outbox, cooldown } = backend(); let cookie = '', offline = false, holdRequest = null;
   const priorSession = await loginServer('a@example.com');
   await call({op:'sync',mutations:{'setting:sam_rest_mode':'exercise'}}, priorSession);
   const raw = new Map([['sam_rest_mode','round'],['sam_workout_log', JSON.stringify([{ id: 1, name: 'Existing', completed: true }])], ['sam_saved_workouts', JSON.stringify([{name:'Device routine',exercises:[]}])]]);
   const elements = new Map();
-  const el = id => { if (!elements.has(id)) elements.set(id, { hidden:false, elements:{import:{}}, textContent:'', reset() {}, showModal() {}, close() {} }); return elements.get(id); };
+  const el = id => { if (!elements.has(id)) elements.set(id, { hidden:false, elements:{import:{},email:{},code:{}}, textContent:'', reset() {}, showModal() {}, close() {} }); return elements.get(id); };
   let boot;
   const ctx = vm.createContext({
     console, setTimeout: () => 0, clearTimeout() {}, setInterval() {}, CustomEvent: class { constructor(name, value) { Object.assign(this, value); } },
@@ -86,7 +116,11 @@ test('device import, offline retry, account switching and cross-device deletion 
   vm.runInContext(fs.readFileSync(__dirname+'/account.js','utf8'),ctx); await boot();
   const store = ctx.window.WorkoutStore;
   const login = async (email, importData=false) => {
-    const form = {elements:{email:{value:email},password:{value:'test-shared-password'},import:{checked:importData}},reset(){}};
+    cooldown();
+    const form = {elements:{email:{value:email},code:{value:'',focus(){}},import:{checked:importData}},reset(){}};
+    await el('account-form').onsubmit({preventDefault(){},target:form});
+    assert.equal(el('account-error').textContent,'');
+    form.elements.code.value = outbox.at(-1).code;
     await el('account-form').onsubmit({preventDefault(){},target:form});
     assert.equal(el('account-error').textContent,'');
   };
@@ -124,7 +158,7 @@ test('device import, offline retry, account switching and cross-device deletion 
 test('login prompt opens when logged out, can be dismissed, and never interrupts a workout', async () => {
   async function visit(raw, { active = false, status = 401, user = null } = {}) {
     const elements = new Map();
-    const el = id => { if (!elements.has(id)) elements.set(id, { hidden: false, elements: { import: {} } }); return elements.get(id); };
+    const el = id => { if (!elements.has(id)) elements.set(id, { hidden: false, elements: { import: {}, email: {}, code: {} } }); return elements.get(id); };
     const dialog = { open: false, shown: 0, showModal() { this.open = true; this.shown++; }, close() { this.open = false; this.onclose?.(); } };
     let boot;
     const ctx = vm.createContext({
@@ -150,6 +184,13 @@ test('login prompt opens when logged out, can be dismissed, and never interrupts
   assert.equal(second.dialog.shown, 1, 'the Log in button still works');
   raw.set('workout_login_snoozed_until', String(Date.now() - 1));
   assert.equal((await visit(raw)).dialog.shown, 1, 'the prompt returns after the snooze');
+  const waiting = new Map([['workout_login_snoozed_until', String(Date.now() + 1e9)], ['workout_code_sent', JSON.stringify({ email: 'a@example.com', at: Date.now() })]]);
+  const resumed = await visit(waiting);
+  assert.equal(resumed.dialog.shown, 1, 'coming back from the email app returns to the code step');
+  assert.equal(resumed.el('account-sent-to').textContent, 'a@example.com');
+  assert.equal(resumed.el('account-code-step').hidden, false);
+  waiting.set('workout_code_sent', JSON.stringify({ email: 'a@example.com', at: Date.now() - 11 * 60000 }));
+  assert.equal((await visit(waiting)).dialog.shown, 0, 'an old code step is dropped');
   assert.equal((await visit(new Map(), { active: true })).dialog.shown, 0);
   const user = { uid: 'u', email: 'a@example.com' };
   assert.equal((await visit(new Map([['workout_account', JSON.stringify(user)]]), { status: 200, user })).dialog.shown, 0);
