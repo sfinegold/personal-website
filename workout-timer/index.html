@@ -120,9 +120,7 @@
     .rest-seg { display: flex; gap: 6px; }
     .seg-btn { flex: 1; padding: 9px 5px; font: 500 .73rem 'DM Sans', sans-serif; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--muted); cursor: pointer; }
     .seg-btn.active { background: rgba(82, 167, 255, .12); color: var(--accent); border-color: var(--accent); }
-    .rest-hint, .audio-note { font-size: .72rem; color: var(--muted); margin-top: 10px; line-height: 1.6; }
-    .audio-note { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
-    .audio-note::before { content: ''; flex: none; width: 6px; height: 6px; background: var(--accent); border-radius: 50%; }
+    .rest-hint { font-size: .72rem; color: var(--muted); margin-top: 10px; line-height: 1.6; }
     .round-rest-row { margin-top: 12px; font-size: .8rem; color: var(--text); align-items: center; gap: 8px; }
     .round-rest-row input { width: 64px; padding: 9px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--text); text-align: center; }
     .timer-view { display: none; text-align: center; padding-top: 4px; }
@@ -217,7 +215,12 @@
     .saved-toggle { font-size: .8rem; font-weight: 500; }
     .saved-action-btn { background: white; font-weight: 400; padding: 8px 10px; }
     .workout-update { padding: 8px 10px; background: var(--surface); border: 0; }
-    .audio-note { margin-top: 14px; font-size: .7rem; }
+    .music-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: .82rem; font-weight: 600; cursor: pointer; min-height: 40px; }
+    .music-toggle input { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 48px; height: 28px; border-radius: 14px; background: var(--line); cursor: pointer; transition: background .15s; }
+    .music-toggle input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: white; box-shadow: 0 1px 3px #0003; transition: transform .15s; }
+    .music-toggle input:checked { background: var(--accent); }
+    .music-toggle input:checked::after { transform: translateX(20px); }
+    .music-setting .rest-hint { margin-top: 2px; }
     .account-slot { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 16px; }
     .account-slot .account-bar { margin: 0; padding: 0; border: 0; gap: 8px; align-items: flex-start; }
     .account-slot .account-info strong { font-weight: 400; font-size: .75rem; }
@@ -305,7 +308,10 @@
         </button>
         <div class="saved-list" id="saved-list"></div>
       </div>
-      <p class="audio-note">Audio cues keep your workout moving, even when you switch apps.</p>
+      <div class="saved-section music-setting">
+        <label class="music-toggle"><span>Keep my music playing</span><input type="checkbox" id="music-mode" role="switch" onchange="setMusicMode(this.checked)"></label>
+        <p class="rest-hint" id="music-hint"></p>
+      </div>
       <div class="start-dock">
         <div class="start-dock-inner">
           <div class="total-time" id="total-time"></div>
@@ -608,6 +614,103 @@
     let audioURL = null;
     let timeline = [];
 
+    // ========== MUSIC MODE ==========
+    // A playing media track makes phones stop other apps' audio. In music mode the
+    // clock is wall time and each beep is a short Web Audio sound, which phones mix
+    // with music. The cost: beeps stop while the page is hidden, though the clock
+    // keeps going. With music mode off, the media track below is used instead.
+    const MUSIC_MODE_KEY = 'workout_music_mode';
+    const musicModeOn = () => localStorage.getItem(MUSIC_MODE_KEY) !== 'off';
+    const musicPlayer = {
+      paused: true, cues: [], duration: 0, offset: 0, startedAt: 0, ticker: null, context: null, live: [],
+      get currentTime() { return this.paused ? this.offset : this.offset + (Date.now() - this.startedAt) / 1000; },
+      set currentTime(seconds) {
+        this.silence();
+        this.offset = seconds;
+        this.startedAt = Date.now();
+        this.cues.forEach(cue => { cue.done = cue.at < seconds - .05; });
+      },
+      load(cues, duration) {
+        this.pause();
+        this.cues = cues.map(cue => ({ ...cue, done: false }));
+        this.duration = duration;
+        this.offset = 0;
+      },
+      play() {
+        try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch {}
+        const Context = window.AudioContext || window.webkitAudioContext;
+        if (!this.context && Context) this.context = new Context();
+        this.wake();
+        if (!this.paused) return;
+        this.startedAt = Date.now();
+        this.paused = false;
+        this.ticker = setInterval(() => this.tick(), 100);
+        setPlaybackState(false);
+        this.tick();
+      },
+      pause() {
+        if (this.paused) return;
+        this.offset = this.currentTime;
+        this.paused = true;
+        clearInterval(this.ticker);
+        this.silence();
+        // Pausing puts back beeps that were lined up but not heard yet.
+        this.cues.forEach(cue => { cue.done = cue.at < this.offset - .05; });
+        if (workoutActive) setPlaybackState(true);
+      },
+      wake() { if (this.context && this.context.state !== 'running') this.context.resume()?.catch?.(() => {}); },
+      silence() {
+        this.live.forEach(sound => { try { sound.stop(); } catch {} });
+        this.live = [];
+      },
+      tick() {
+        if (this.paused) return;
+        const time = this.currentTime;
+        if (this.context?.state === 'running') {
+          // Line beeps up slightly early so a slow timer cannot make them late.
+          this.cues.forEach(cue => {
+            if (cue.done || cue.at > time + 1.5) return;
+            cue.done = true;
+            if (cue.at >= time - .3) this.beep(cue, this.context.currentTime + Math.max(0, cue.at - time));
+          });
+        } else this.wake();
+        syncAudioDisplay();
+        if (time >= this.duration && workoutActive) finishWorkout();
+      },
+      beep({ frequency, duration }, at) {
+        const sound = this.context.createOscillator();
+        const volume = this.context.createGain();
+        sound.frequency.value = frequency;
+        volume.gain.setValueAtTime(0, at);
+        volume.gain.linearRampToValueAtTime(.8, at + .008);
+        volume.gain.setValueAtTime(.8, at + duration - .025);
+        volume.gain.linearRampToValueAtTime(0, at + duration);
+        sound.connect(volume); volume.connect(this.context.destination);
+        sound.start(at); sound.stop(at + duration);
+        sound.onended = () => { this.live = this.live.filter(item => item !== sound); };
+        this.live.push(sound);
+      }
+    };
+    // Fixed when a workout starts, so changing the setting cannot disturb a running one.
+    let player = workoutAudio;
+
+    function renderMusicMode() {
+      const on = musicModeOn();
+      document.getElementById('music-mode').checked = on;
+      document.getElementById('music-hint').textContent = on
+        ? 'Beeps play over your music. Keep this screen open, and turn silent mode off to hear them.'
+        : 'Beeps keep going when you lock your phone or switch apps, but your music stops.';
+    }
+
+    function setMusicMode(on) {
+      localStorage.setItem(MUSIC_MODE_KEY, on ? 'on' : 'off');
+      renderMusicMode();
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && player === musicPlayer) musicPlayer.tick();
+    });
+
     function prepareWorkoutAudio() {
       releaseWorkoutAudio();
       const rate = 8000;
@@ -625,6 +728,13 @@
         position += phase.duration;
       });
       [523, 659, 784, 1047, 784, 1047].forEach((frequency, i) => cue(position + i * .22, frequency, .18));
+      if (musicModeOn()) {
+        player = musicPlayer;
+        musicPlayer.load(cues, position + 1.5);
+        audioURL = 'music';
+        return;
+      }
+      player = workoutAudio;
       const sampleCount = Math.ceil((position + 1.5) * rate);
       const header = new ArrayBuffer(44);
       const view = new DataView(header);
@@ -663,6 +773,8 @@
     }
 
     function releaseWorkoutAudio() {
+      musicPlayer.pause();
+      if (player === musicPlayer) { audioURL = null; timeline = []; return; }
       workoutAudio.pause();
       workoutAudio.removeAttribute('src');
       workoutAudio.load();
@@ -675,10 +787,11 @@
     function setPlaybackState(isPaused) {
       paused = isPaused;
       document.getElementById('pause-btn').textContent = paused ? 'Resume' : 'Pause';
-      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = paused ? 'paused' : 'playing';
+      if (player === workoutAudio && 'mediaSession' in navigator) navigator.mediaSession.playbackState = paused ? 'paused' : 'playing';
     }
 
     function playWorkoutAudio() {
+      if (player === musicPlayer) { musicPlayer.play(); return; }
       // Set the playback category on iOS so audio can continue with the app hidden.
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
       const attempt = workoutAudio.play();
@@ -705,7 +818,7 @@
     if ('mediaSession' in navigator) {
       const actions = {
         play: () => { if (workoutActive && audioURL) playWorkoutAudio(); },
-        pause: () => { if (workoutActive) workoutAudio.pause(); },
+        pause: () => { if (workoutActive) player.pause(); },
         stop: () => { if (workoutActive) stopWorkout(); }
       };
       Object.entries(actions).forEach(([action, handler]) => {
@@ -1288,7 +1401,7 @@
       syncAudioDisplay();
       // Called synchronously from the tap so mobile autoplay permission is kept.
       playWorkoutAudio();
-      if ('mediaSession' in navigator && 'MediaMetadata' in window) {
+      if (player === workoutAudio && 'mediaSession' in navigator && 'MediaMetadata' in window) {
         navigator.mediaSession.metadata = new MediaMetadata({ title: 'Workout Timer', artist: 'Sam’s circuit', album: 'Workout cues' });
       }
     }
@@ -1305,13 +1418,13 @@
       while (index > 0 && queue[index].type !== 'work') index--;
       const phase = timeline.find(item => item.type === 'work' && item.queueIndex === index);
       if (!phase) return;
-      workoutAudio.currentTime = phase.start;
+      player.currentTime = phase.start;
       syncAudioDisplay();
       playWorkoutAudio();
     }
 
     function nextExercisePhase() {
-      const current = timeline.findIndex(item => workoutAudio.currentTime < item.end);
+      const current = timeline.findIndex(item => player.currentTime < item.end);
       if (current < 0) return null;
       return timeline.slice(current + 1).find(item => item.type === 'work') || null;
     }
@@ -1320,15 +1433,15 @@
       if (!workoutActive || !audioURL) return;
       const next = nextExercisePhase();
       if (!next) return;
-      const wasPaused = workoutAudio.paused;
-      workoutAudio.currentTime = next.start;
+      const wasPaused = player.paused;
+      player.currentTime = next.start;
       syncAudioDisplay();
       if (!wasPaused) playWorkoutAudio();
     }
 
     function syncAudioDisplay() {
       if (!workoutActive || !timeline.length) return;
-      const time = workoutAudio.currentTime;
+      const time = player.currentTime;
       const phase = timeline.find(item => time < item.end);
       if (!phase) {
         document.getElementById('phase').textContent = 'Done';
@@ -1372,8 +1485,8 @@
 
     function togglePause() {
       if (!workoutActive || !audioURL) return;
-      if (workoutAudio.paused) playWorkoutAudio();
-      else workoutAudio.pause();
+      if (player.paused) playWorkoutAudio();
+      else player.pause();
     }
 
     function stopWorkout() {
@@ -1498,6 +1611,7 @@
     }
 
     loadStartingWorkout();
+    renderMusicMode();
     renderRecentWorkouts();
     renderWorkoutPicker();
     document.getElementById('log-link').href = logHref();
