@@ -43,6 +43,19 @@
   .bar label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
   .bar input{width:20px;height:20px;accent-color:#5148d8}
   .bar button{min-height:44px;background:none;border:0;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+  .views{display:flex;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden}
+  .bar .views button{text-decoration:none;padding:0 14px}
+  .bar .views [aria-pressed=true]{background:var(--ink);color:#fff}
+  .bar select{min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:inherit;font:500 1rem Archivo,Arial,sans-serif;cursor:pointer}
+  #timing{gap:8px}
+  .sheet{background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px 0 4px}
+  .sheet svg,#paper svg{display:block;margin:0 auto}
+  .part{fill:transparent;cursor:pointer}
+  .part.at{fill:#5148d82e}
+  body.reading .stage{height:210px;min-height:0}
+  body.reading .now{font-size:4.5rem}
+  body.reading .keys{height:72px;min-height:0}
+  #paper{display:none}
   .note{color:var(--dim);margin-bottom:12px;max-width:60ch}
   .chords{list-style:none;display:flex;flex-wrap:wrap;gap:4px}
   .chords li{flex:0 1 auto;min-width:60px;max-width:100%}
@@ -64,6 +77,15 @@
   @media (max-width:480px){.btn{padding:0 6px}.controls>div{gap:6px}}
   @media (min-width:1100px){.stage{padding-left:calc(50vw - 530px);padding-right:calc(50vw - 530px)}}
   @media (max-height:520px){.stage{height:62dvh;min-height:210px}.keys{min-height:60px}}
+  @media print{
+    @page{margin:14mm}
+    html,body{height:auto;background:#fff;display:block}
+    body>*{display:none!important}
+    body>#paper{display:block!important}
+    #paper h2{font-size:1.5rem;font-weight:700}
+    #paper p{margin:2px 0 14px}
+    #paper svg{width:100%;height:auto;break-inside:avoid}
+  }
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -77,11 +99,19 @@
 <main>
   <div class="bar" id="bar" hidden>
     <span class="key" id="key"></span>
+    <span class="views" id="views" hidden><button id="showSheet" aria-pressed="true">Sheet music</button><button id="showList" aria-pressed="false">Chords</button></span>
     <label><input type="checkbox" id="simple"> Simple chords</label>
     <button id="copy">Copy</button>
+    <button id="print">Print or save PDF</button>
+  </div>
+  <div class="bar" id="timing" hidden>
+    <select id="speed" aria-label="Tempo"></select>
+    <select id="meterSelect" aria-label="Time signature"><option value="4">4/4 time</option><option value="3">3/4 time</option></select>
+    <select id="shift" aria-label="Move the bar lines"></select>
   </div>
   <p class="note" id="note">Play music near the microphone, or open a song.</p>
   <ol class="chords" id="chords"></ol>
+  <div class="sheet" id="sheet" hidden></div>
 </main>
 
 <div class="controls"><div>
@@ -90,9 +120,11 @@
   <button class="btn" id="tab" hidden>Browser tab</button>
   <label class="btn" id="open">Open song<input type="file" id="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.flac,.ogg,.aac"></label>
 </div></div>
+<div id="paper"></div>
 <audio id="audio" preload="auto"></audio>
 
 <script src="/music-to-chords/chords.js"></script>
+<script src="/music-to-chords/sheet.js"></script>
 <script src="/music-to-chords/app.js"></script>
 </body>
 </html>

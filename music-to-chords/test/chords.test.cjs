@@ -20,3 +20,17 @@ test('sound sent in small blocks gives the same chords', () => {
   a.end(); const names = (r) => r.segments.map((c) => chordName(c, r.key)).join(' ');
   assert.strictEqual(names(a.result()), names(analyze(audio, sr)));
 });
+test('sheet music has the right tempo, time and bars', () => {
+  const { notate } = require('../chords.js');
+  for (const id of ['rock-em', 'waltz-bm', 'ballad-eb']) {
+    const song = SONGS.find((s) => s.id === id); const { audio, sr } = render(song); const n = notate(analyze(audio, sr), analyze(audio, sr).segments);
+    assert.strictEqual(n.meter, song.meter || 4); assert.ok(Math.abs(n.bpm - song.bpm) <= 2, `${id}: ${n.bpm}`);
+    assert.strictEqual(n.bars.length, song.chords.split(' ').length);
+    assert.ok(n.bars.every((b) => b.parts.reduce((s, p) => s + p.beats, 0) === n.meter));
+  }
+});
+test('notes are spelled for their chord', () => {
+  const { spell } = require('../chords.js');
+  assert.deepStrictEqual(spell({ root: 9, tones: [9, 1, 4, 7] }, { root: 2, mode: 'minor' }), ['A', 'C♯', 'E', 'G']);
+  assert.deepStrictEqual(spell({ root: 3, tones: [3, 6, 10] }, { root: 7, mode: 'minor' }), ['E♭', 'G♭', 'B♭']);
+});
