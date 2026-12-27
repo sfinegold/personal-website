@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <link rel="icon" type="image/png" sizes="32x32" href="/workout-timer/icons/favicon-32.png?v=3">
   <link rel="icon" type="image/svg+xml" sizes="any" href="/workout-timer/icons/icon.svg?v=3">
   <link rel="apple-touch-icon" sizes="180x180" href="/workout-timer/icons/apple-touch-icon.png?v=3">
@@ -46,22 +46,6 @@
       letter-spacing: 1px;
       color: #0057ff;
     }
-    .back-link {
-      font-family: 'Oswald', sans-serif;
-      font-size: .8rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: #566782;
-      text-decoration: none;
-      border: 1px solid #d8e2f1;
-      display: inline-flex;
-      align-items: center;
-      padding: 6px 18px;
-      border-radius: 6px;
-      transition: all 0.15s;
-    }
-    .back-link:hover { background: #f7f9fd; border-color: #566782; color: #0057ff; }
     .header-stripe {
       height: 3px;
       background: linear-gradient(90deg, #0057ff 0%, #0057ff 50%, #ffffff 50%, #ffffff 100%);
@@ -251,17 +235,22 @@
     h1, .stat-number { color: var(--text); }
     .header-stripe { background: var(--accent); height: 2px; }
     .stat-card { border: 1px solid var(--line); }
-    .back-link { border-radius: 999px; }
+    /* Stays on screen: the Home Screen app has no browser back button. */
+    .top-bar { position: sticky; top: 0; z-index: 10; margin: 0 -14px 8px; padding: env(safe-area-inset-top) 14px 0; background: var(--bg); }
+    .back-link { display: inline-flex; align-items: center; gap: 8px; padding: 0 16px 0 4px; color: var(--accent); font-size: 1rem; font-weight: 600; text-decoration: none; }
+    .back-link i { width: 11px; height: 11px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); }
+    html body { padding-top: 0; }
   </style>
   <link rel="stylesheet" href="/workout-timer/theme.css">
 </head>
 <body>
   <div class="app">
+    <nav class="top-bar" aria-label="Workout navigation"><a href="/workout-timer/" class="back-link" id="timer-link"><i aria-hidden="true"></i>Back</a></nav>
+    <div class="account-slot"></div>
     <div class="header">
       <div class="header-left">
         <h1>Workout Log</h1>
       </div>
-      <a href="/workout-timer/" class="back-link" id="timer-link">Timer</a>
     </div>
     <div class="header-stripe"></div>
 
