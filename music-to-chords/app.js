@@ -32,7 +32,7 @@
   function showChord(s, words) {
     const now = $('now'), id = s && s.root >= 0 ? chordName(s, result.key) : `:${words}`;
     if (id === drawn) return; drawn = id;
-    paint($('stage'), s); lightKeys(s); now.classList.toggle('words', id[0] === ':'); now.textContent = '';
+    paint($('stage'), s); lightKeys(s); now.classList.toggle('words', id[0] === ':'); now.textContent = ''; now.classList.toggle('long', id.length > 5);
     if (id[0] === ':') { now.textContent = words; return; }
     const [head, bass] = id.split('/'), root = head.match(/^[A-G][♯♭]?/)[0], minor = head[root.length] === 'm' && !head.startsWith('maj', root.length);
     now.append(root + (minor ? 'm' : ''));
@@ -68,7 +68,7 @@
   function drawSheet() {
     const ready = mode === 'ready' && shown.length > 0, reading = ready && view === 'sheet';
     $('views').hidden = !ready; $('sheet').hidden = $('timing').hidden = $('print').hidden = !reading;
-    $('chords').hidden = reading; $('copy').hidden = ready && reading; document.body.classList.toggle('reading', reading);
+    $('chords').hidden = reading; $('copy').hidden = ready && reading; document.body.classList.toggle('reading', ready);
     $('showSheet').setAttribute('aria-pressed', view === 'sheet'); $('showList').setAttribute('aria-pressed', view !== 'sheet');
     parts = []; if (!reading) return;
     const mine = job;
@@ -77,7 +77,7 @@
       score = notate(result, shown, timing); if (!score) return;
       $('speed').replaceChildren(...[.5, 2 / 3, 1, 1.5, 2].map((v) => new Option(`${Math.round(score.bpm * v / (timing.speed || 1))} bpm`, v, false, v === (timing.speed || 1))));
       $('meterSelect').value = score.meter;
-      $('shift').replaceChildren(...Array.from({ length: score.meter }, (_, i) => new Option(i ? `Bars ${i} beat${i > 1 ? 's' : ''} later` : 'Bars as found', i, false, i === (timing.shift || 0))));
+      $('shift').replaceChildren(...Array.from({ length: score.meter }, (_, i) => new Option(i ? `Bars: +${i}` : 'Bars: auto', i, false, i === (timing.shift || 0))));
       parts = Sheet.draw($('sheet'), score, result.key); at = -1; follow();
     }).catch(() => { view = 'list'; $('note').textContent = 'The sheet music did not load. Check the connection and try again.'; $('note').hidden = false; drawList(); });
   }
