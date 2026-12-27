@@ -35,19 +35,16 @@
     .workout-update[hidden] { display: none; }
     .recent-pill:hover { border-color: var(--accent); background: var(--surface-raised); }
     .editor-wrap { margin-bottom: 10px; }
-    .exercise-row { display: flex; align-items: stretch; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 12px; background: white; }
-    .exercise-row.rest-entry { background: var(--surface-raised); }
+    /* Thin rows: one line each, with a divider between them. */
+    .exercise-row { display: flex; border-top: 1px solid var(--line); background: white; }
+    .exercise-row.rest-entry { background: var(--surface); }
     .exercise-list.sorting .exercise-row { transition: transform .15s; }
     .exercise-list.sorting .exercise-row.dragging { position: relative; z-index: 2; border-color: var(--accent); box-shadow: 0 8px 24px #15243b30; transition: none; }
-    .row-open { flex: 1; min-width: 0; min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px 10px 0; border: 0; border-radius: 12px; background: transparent; color: var(--text); font: 600 1rem/1.35 'DM Sans', sans-serif; text-align: left; cursor: pointer; }
-    .row-open > span { min-width: 0; overflow-wrap: anywhere; }
-    .row-open small { display: block; margin-top: 2px; color: var(--muted); font-size: .85rem; font-weight: 400; }
-    .rest-entry .row-open { min-height: 48px; padding-block: 6px; font-weight: 500; }
-    .rest-entry .row-open small { display: inline; margin-left: 8px; }
-    .pick.round-rest { min-height: 60px; padding: 10px 14px; border-radius: 12px; background: var(--surface-raised); font-weight: 500; }
-    .round-rest small { display: block; margin-top: 2px; color: var(--muted); font-size: .85rem; font-weight: 400; }
-    .round-rest .chevron { color: var(--accent); }
-    .row-open .chevron { color: var(--accent); }
+    .row-open { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px 0 0; border: 0; background: transparent; color: var(--text); font: 600 .95rem/1.35 'DM Sans', sans-serif; text-align: left; cursor: pointer; }
+    .row-open > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .row-open small, .round-rest small { flex: none; color: var(--muted); font-size: .85rem; font-weight: 400; }
+    .rest-entry .row-open { font-weight: 400; }
+    .pick.round-rest { min-height: 44px; padding: 0 4px 0 12px; border-width: 1px 0; border-radius: 0; background: var(--surface); font-size: .95rem; font-weight: 400; }
     .row-dialog { width: min(480px, calc(100% - 28px)); max-height: calc(100dvh - 24px); margin: auto; padding: 20px; overflow-y: auto; color: var(--text); background: white; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 20px 80px #15243b30; }
     .row-dialog::backdrop { background: #15243b60; }
     .row-dialog h2:focus { outline: none; }
@@ -63,7 +60,7 @@
     .row-actions .row-done { grid-column: 1 / -1; background: var(--accent); border-color: var(--accent); color: var(--ink); }
     @media (max-width: 480px) { .row-dialog { width: 100%; max-width: none; margin-bottom: 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; } }
     /* touch-action lets a finger on the handle drag the row; the rest of the row still scrolls. */
-    .drag-handle { flex: none; width: 48px; display: grid; place-items: center; border: 0; border-radius: 12px; background: transparent; color: #8693a7; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .drag-handle { flex: none; width: 44px; display: grid; place-items: center; border: 0; background: transparent; color: #8693a7; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     .drag-handle:active { cursor: grabbing; }
     .drag-handle i { width: 18px; height: 12px; border: solid currentColor; border-width: 2px 0; background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat; pointer-events: none; }
     select.field { min-height: 48px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: white; color: var(--text); font: 500 1rem 'DM Sans', sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }
@@ -256,7 +253,7 @@
       </div>
       <div class="editor-wrap">
         <div class="exercise-list" id="exercise-list" role="group" aria-label="Workout exercises"></div>
-        <div class="pick round-rest"><span>Rest between rounds<small id="round-rest-text"></small></span><i class="chevron" aria-hidden="true"></i><select id="round-rest" aria-label="Rest between rounds" onchange="setRoundRest(this.value)"></select></div>
+        <div class="pick round-rest"><span>Rest between rounds</span><small id="round-rest-text"></small><select id="round-rest" aria-label="Rest between rounds" onchange="setRoundRest(this.value)"></select></div>
       </div>
       <div class="editor-add"><button class="btn btn-add" onclick="addEditorRow()">Add exercise</button><button class="btn btn-add" onclick="addEditorRow('rest')">Add rest</button></div>
       <div class="saved-section">
@@ -1023,7 +1020,7 @@
       document.getElementById('exercise-list').innerHTML = exercises.map((ex, i) => `
         <div class="exercise-row ${ex.kind === 'rest' ? 'rest-entry' : ''}">
           <button class="drag-handle" onpointerdown="startDrag(event, ${i})" onpointermove="dragRow(event)" onpointerup="endDrag(event)" onpointercancel="endDrag(event)" onkeydown="moveRowByKey(event, ${i})" aria-label="Move ${escapeHtml(ex.name || 'Exercise')}. Drag, or use the up and down arrow keys."><i></i></button>
-          <button class="row-open" aria-haspopup="dialog" onclick="openRow(${ex.id})"><span>${escapeHtml(ex.name || 'Exercise')}<small>${rowSummary(ex)}</small></span><i class="chevron" aria-hidden="true"></i></button>
+          <button class="row-open" aria-haspopup="dialog" onclick="openRow(${ex.id})"><span>${escapeHtml(ex.name || 'Exercise')}</span><small>${rowSummary(ex)}</small></button>
         </div>`).join('');
       renderRowEditor();
       updateTotalTime();
