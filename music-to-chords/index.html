@@ -21,11 +21,11 @@
   /* The stage takes the colour of the chord. Neighbours on the circle of fifths
      have neighbouring hues; major is light, minor is dark. */
   .stage{--bg:var(--idle);--fg:var(--ink);--lit:#5148d8;background:var(--bg);color:var(--fg);transition:background-color .18s,color .18s;
-    padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left));flex:none;height:min(52dvh,480px);min-height:300px;display:flex;flex-direction:column;overflow:hidden}
+    padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left));flex:none;height:min(40dvh,360px);min-height:250px;display:flex;flex-direction:column;overflow:hidden}
   .major{--bg:oklch(.84 .11 var(--h));--fg:var(--ink);--lit:oklch(.55 .19 var(--h))}
   .minor{--bg:oklch(.36 .1 var(--h));--fg:#fff;--lit:oklch(.72 .15 var(--h))}
   .top{display:flex;justify-content:space-between;gap:16px;min-height:24px;font-weight:500;font-variant-numeric:tabular-nums}
-  .now{flex:1;display:flex;align-items:center;min-height:0;font-weight:700;font-stretch:80%;letter-spacing:-.03em;line-height:1;font-size:clamp(5.5rem,min(30vw,26dvh),13rem);white-space:nowrap}
+  .now{flex:1;display:flex;align-items:center;min-height:0;font-weight:700;font-stretch:80%;letter-spacing:-.03em;line-height:1;font-size:clamp(5rem,min(28vw,20dvh),9rem);white-space:nowrap}
   .now.words{font-size:clamp(2.6rem,11vw,5rem);font-stretch:88%;white-space:normal;letter-spacing:-.025em;text-wrap:balance}
   .now sup{font-size:.48em;font-weight:600;letter-spacing:-.01em;align-self:flex-start;margin-top:.55em;line-height:1}
   .now sub{font-size:.42em;font-weight:500;align-self:flex-end;margin-bottom:.5em;line-height:1}
@@ -37,24 +37,33 @@
   .minor .keys .on{color:var(--ink)}
   .keys .b.on{box-shadow:0 0 0 2px #fff}
 
-  main{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:16px max(20px,env(safe-area-inset-right)) 24px max(20px,env(safe-area-inset-left))}
-  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;margin-bottom:12px;min-height:44px}
+  main{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:10px max(20px,env(safe-area-inset-right)) 20px max(20px,env(safe-area-inset-left))}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-bottom:10px;min-height:42px}
   .key{font-weight:700}
-  .bar label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+  .bar label{display:flex;align-items:center;gap:8px;min-height:42px;cursor:pointer}
   .bar input{width:20px;height:20px;accent-color:#5148d8}
-  .bar button{min-height:44px;background:none;border:0;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+  .bar button{min-height:42px;background:none;border:0;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
   .views{display:flex;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden}
-  .bar .views button{text-decoration:none;padding:0 14px}
+  .bar .views button{min-height:39px;text-decoration:none;padding:0 14px}
   .bar .views [aria-pressed=true]{background:var(--ink);color:#fff}
-  .bar select{min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:inherit;font:500 1rem Archivo,Arial,sans-serif;cursor:pointer}
-  #timing{gap:8px}
+  .bar select{appearance:none;-webkit-appearance:none;min-height:42px;padding:0 32px 0 12px;border:1.5px solid var(--line);border-radius:8px;color:inherit;font:500 1rem Archivo,Arial,sans-serif;cursor:pointer;
+    background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2317162b' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E") right 12px center no-repeat}
+  .bar select:hover{border-color:#a9a7bd}
+  #timing{display:flex;gap:6px;min-width:0}
+  @media (max-width:560px){#timing{width:100%;flex-wrap:wrap}#timing select{flex:1 1 auto;min-width:0;padding:0 24px 0 9px;background-position:right 9px center}}
   .sheet{background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px 0 4px}
   .sheet svg,#paper svg{display:block;margin:0 auto}
   .part{fill:transparent;cursor:pointer}
   .part.at{fill:#5148d82e}
-  body.reading .stage{height:210px;min-height:0}
-  body.reading .now{font-size:4.5rem}
-  body.reading .keys{height:72px;min-height:0}
+  /* After a recording, the chord and the piano share one short row. */
+  body.reading .stage{display:grid;grid-template:1fr auto/clamp(92px,27vw,150px) minmax(0,1fr);column-gap:14px;height:auto;min-height:0;padding-top:max(12px,env(safe-area-inset-top))}
+  body.reading .now{grid-area:1/1;font-size:2.75rem;align-self:end}
+  body.reading .now.long{font-size:1.75rem}
+  body.reading .top{grid-area:2/1;min-height:0;padding-bottom:8px;font-size:.875rem;white-space:nowrap}
+  body.reading #status{display:none}
+  body.reading .keys{grid-area:1/2/3/3;align-self:end;height:80px;min-height:0}
+  body.reading .keys i{font-size:.75rem;padding-bottom:6px}
+  body.reading .keys .b{font-size:.625rem}
   #paper{display:none}
   .note{color:var(--dim);margin-bottom:12px;max-width:60ch}
   .chords{list-style:none;display:flex;flex-wrap:wrap;gap:4px}
@@ -74,9 +83,9 @@
   .meter{width:44px;height:8px;border-radius:4px;background:#ffffff40;overflow:hidden}
   .meter b{display:block;height:100%;background:#fff;transform-origin:left;transform:scaleX(0)}
   .btn{white-space:nowrap}
-  @media (max-width:480px){.btn{padding:0 6px}.controls>div{gap:6px}}
+  @media (max-width:480px){.btn{padding:0 6px}.controls>div{gap:6px;flex-wrap:wrap}.btn{flex:1 0 auto;min-width:64px}}
   @media (min-width:1100px){.stage{padding-left:calc(50vw - 530px);padding-right:calc(50vw - 530px)}}
-  @media (max-height:520px){.stage{height:62dvh;min-height:210px}.keys{min-height:60px}}
+  @media (max-height:520px){body:not(.reading) .stage{height:62dvh;min-height:200px}.keys{min-height:60px}}
   @media print{
     @page{margin:14mm}
     html,body{height:auto;background:#fff;display:block}
@@ -100,16 +109,17 @@
   <div class="bar" id="bar" hidden>
     <span class="key" id="key"></span>
     <span class="views" id="views" hidden><button id="showSheet" aria-pressed="true">Sheet music</button><button id="showList" aria-pressed="false">Chords</button></span>
+    <span id="timing" hidden>
+      <select id="speed" aria-label="Tempo"></select>
+      <select id="meterSelect" aria-label="Time signature"><option value="4">4/4 time</option><option value="3">3/4 time</option></select>
+      <select id="shift" aria-label="Move the bar lines"></select>
+    </span>
     <label><input type="checkbox" id="simple"> Simple chords</label>
     <button id="copy">Copy</button>
-    <button id="print">Print or save PDF</button>
-  </div>
-  <div class="bar" id="timing" hidden>
-    <select id="speed" aria-label="Tempo"></select>
-    <select id="meterSelect" aria-label="Time signature"><option value="4">4/4 time</option><option value="3">3/4 time</option></select>
-    <select id="shift" aria-label="Move the bar lines"></select>
+    <button id="print">Print / PDF</button>
   </div>
   <p class="note" id="note">Play music near the microphone, or open a song.</p>
+  <div class="bar" id="cleared" hidden><span>Cleared.</span><button id="undo">Undo</button></div>
   <ol class="chords" id="chords"></ol>
   <div class="sheet" id="sheet" hidden></div>
 </main>
@@ -118,7 +128,8 @@
   <button class="btn primary" id="listen"><span id="listenText">Listen</span><span class="meter" id="meter" hidden><b></b></span></button>
   <button class="btn" id="play" hidden>Play</button>
   <button class="btn" id="tab" hidden>Browser tab</button>
-  <label class="btn" id="open">Open song<input type="file" id="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.flac,.ogg,.aac"></label>
+  <label class="btn" id="open"><span id="openText">Open song</span><input type="file" id="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.flac,.ogg,.aac"></label>
+  <button class="btn" id="clear" hidden>Clear</button>
 </div></div>
 <div id="paper"></div>
 <audio id="audio" preload="auto"></audio>

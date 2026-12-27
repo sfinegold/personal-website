@@ -32,7 +32,7 @@
   function showChord(s, words) {
     const now = $('now'), id = s && s.root >= 0 ? chordName(s, result.key) : `:${words}`;
     if (id === drawn) return; drawn = id;
-    paint($('stage'), s); lightKeys(s); now.classList.toggle('words', id[0] === ':'); now.textContent = '';
+    paint($('stage'), s); lightKeys(s); now.classList.toggle('words', id[0] === ':'); now.textContent = ''; now.classList.toggle('long', id.length > 5);
     if (id[0] === ':') { now.textContent = words; return; }
     const [head, bass] = id.split('/'), root = head.match(/^[A-G][♯♭]?/)[0], minor = head[root.length] === 'm' && !head.startsWith('maj', root.length);
     now.append(root + (minor ? 'm' : ''));
@@ -68,7 +68,7 @@
   function drawSheet() {
     const ready = mode === 'ready' && shown.length > 0, reading = ready && view === 'sheet';
     $('views').hidden = !ready; $('sheet').hidden = $('timing').hidden = $('print').hidden = !reading;
-    $('chords').hidden = reading; $('copy').hidden = ready && reading; document.body.classList.toggle('reading', reading);
+    $('chords').hidden = reading; $('copy').hidden = ready && reading; document.body.classList.toggle('reading', ready);
     $('showSheet').setAttribute('aria-pressed', view === 'sheet'); $('showList').setAttribute('aria-pressed', view !== 'sheet');
     parts = []; if (!reading) return;
     const mine = job;
@@ -77,7 +77,7 @@
       score = notate(result, shown, timing); if (!score) return;
       $('speed').replaceChildren(...[.5, 2 / 3, 1, 1.5, 2].map((v) => new Option(`${Math.round(score.bpm * v / (timing.speed || 1))} bpm`, v, false, v === (timing.speed || 1))));
       $('meterSelect').value = score.meter;
-      $('shift').replaceChildren(...Array.from({ length: score.meter }, (_, i) => new Option(i ? `Bars ${i} beat${i > 1 ? 's' : ''} later` : 'Bars as found', i, false, i === (timing.shift || 0))));
+      $('shift').replaceChildren(...Array.from({ length: score.meter }, (_, i) => new Option(i ? `Bars: +${i}` : 'Bars: auto', i, false, i === (timing.shift || 0))));
       parts = Sheet.draw($('sheet'), score, result.key); at = -1; follow();
     }).catch(() => { view = 'list'; $('note').textContent = 'The sheet music did not load. Check the connection and try again.'; $('note').hidden = false; drawList(); });
   }
@@ -130,10 +130,34 @@
     $('open').hidden = busy; $('tab').hidden = busy || !canShareTab; $('play').hidden = next !== 'ready' || !audio.src;
     $('listen').hidden = next === 'working'; $('meter').hidden = next !== 'listening';
     $('listenText').textContent = next === 'listening' ? 'Stop' : 'Listen'; $('listen').classList.toggle('primary', next !== 'ready' || !audio.src); $('play').classList.toggle('primary', true);
+    $('play').textContent = audio.paused ? 'Play' : 'Pause';
+    $('clear').hidden = next !== 'ready' && next !== 'listening'; $('openText').textContent = next === 'ready' ? 'Open' : 'Open song';
     if (next !== 'listening') $('status').textContent = '';
   }
   function fail(message) { result = null; drawList(); $('clock').textContent = ''; showChord(null, 'Music to chords'); $('note').textContent = message; $('note').hidden = false; setMode('idle'); }
+  // ---- Clear ----
+  let kept = null; // what the last Clear removed, until something new starts
+  function forget() { if (kept && kept.src) URL.revokeObjectURL(kept.src); kept = null; $('cleared').hidden = true; }
+  $('clear').addEventListener('click', () => {
+    if (mode === 'listening' && live) {
+      // Start again from now; the microphone stays on.
+      live.chunks = []; live.count = 0; live.peak = 0; begin(live.context.sampleRate); showChord(null, 'Listening'); return;
+    }
+    if (mode !== 'ready') return;
+    audio.pause(); kept = { result, timing, title, src: audio.src, at: audio.currentTime };
+    job += 1; audio.removeAttribute('src'); audio.load(); result = null; timing = {}; score = null; setMode('idle'); drawList();
+    $('clock').textContent = ''; $('note').hidden = true; $('cleared').hidden = false; showChord(null, 'Music to chords'); window.scrollTo(0, 0); $('undo').focus({ preventScroll: true });
+  });
+  $('undo').addEventListener('click', () => {
+    if (!kept || mode !== 'idle') return;
+    const k = kept; kept = null; $('cleared').hidden = true; ({ result, timing, title } = k);
+    if (k.src) { audio.src = k.src; audio.currentTime = k.at; }
+    setMode('ready'); drawList(); $('note').textContent = SUGGESTED; $('note').hidden = !result.solo; follow();
+  });
+
+  const SUGGESTED = 'Only a melody was found, so these chords are suggestions.';
   function begin(sampleRate) {
+    forget();
     job += 1; result = null; timing = {}; score = null; title = `Recording, ${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}`; audio.pause(); if (audio.src) { URL.revokeObjectURL(audio.src); audio.removeAttribute('src'); }
     drawList(); $('note').hidden = true; $('clock').textContent = '';
     if (!worker) { worker = new Worker('/music-to-chords/worker.js'); worker.onmessage = onResult; worker.onerror = () => { worker = null; stopInput(); fail('Something went wrong. Reload the page and try again.'); }; }
@@ -150,7 +174,7 @@
     }
     result = data.result; setMode('ready'); drawList();
     if (!shown.length) { fail('No chords found. Try louder music, or move closer to the speaker.'); return; }
-    $('note').textContent = 'Only a melody was found, so these chords are suggestions.'; $('note').hidden = !result.solo;
+    $('note').textContent = SUGGESTED; $('note').hidden = !result.solo;
     showChord(shown[0]); if (view !== 'sheet') mark(0); $('clock').textContent = `0:00 / ${time(result.duration)}`; window.scrollTo(0, 0);
   }
   $('simple').addEventListener('change', () => { drawList(); drawn = ''; if (mode === 'ready') follow(); });
@@ -189,11 +213,11 @@
       fail(why); return;
     }
     begin(context.sampleRate); setMode('listening'); showChord(null, 'Listening');
-    const node = new AudioWorkletNode(context, 'capture', { numberOfOutputs: 0 }), mine = job;
-    live = { stream, context, chunks: [], count: 0, node, peak: 0 };
+    const node = new AudioWorkletNode(context, 'capture', { numberOfOutputs: 0 });
+    live = { stream, context, chunks: [], count: 0, node, peak: 0 }; const mine = live;
     context.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(node);
     node.port.onmessage = ({ data }) => {
-      if (!live || mine !== job) return;
+      if (live !== mine) return;
       let top = 0; const pcm = new Int16Array(data.length);
       for (let i = 0; i < data.length; i += 1) { const v = Math.max(-1, Math.min(1, data[i])); top = Math.max(top, Math.abs(v)); pcm[i] = v * 32767; }
       live.chunks.push(pcm); live.count += pcm.length; live.peak = Math.max(live.peak, top);
@@ -203,8 +227,8 @@
       worker.postMessage({ type: 'live', job, audio: data }, [data.buffer]);
       if (seconds > MAX_MINUTES * 60) finish();
     };
-    stream.getAudioTracks()[0].addEventListener('ended', () => { if (live && mine === job) finish(); });
-    if (navigator.wakeLock) navigator.wakeLock.request('screen').then((lock) => { if (live && mine === job) live.lock = lock; else lock.release(); }).catch(() => {});
+    stream.getAudioTracks()[0].addEventListener('ended', () => { if (live === mine) finish(); });
+    if (navigator.wakeLock) navigator.wakeLock.request('screen').then((lock) => { if (live === mine) live.lock = lock; else lock.release(); }).catch(() => {});
   }
   function wav(chunks, count, rate) {
     const h = new DataView(new ArrayBuffer(44)), text = (o, s) => [...s].forEach((c, i) => h.setUint8(o + i, c.charCodeAt(0)));
