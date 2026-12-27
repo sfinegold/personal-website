@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="Workout">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#ffffff">
-  <title>Workout Log</title>
+  <title>Workout History</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;1,9..40,400&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
@@ -27,76 +27,16 @@
     }
     .app { max-width: 540px; width: 100%; }
 
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 1.5rem;
-    }
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    h1 {
-      font-family: 'Oswald', sans-serif;
-      font-size: 1.6rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: #0057ff;
-    }
-    .header-stripe {
-      height: 3px;
-      background: linear-gradient(90deg, #0057ff 0%, #0057ff 50%, #ffffff 50%, #ffffff 100%);
-      border-radius: 2px;
-      margin-bottom: 1.5rem;
-    }
-
-    /* Stats bar */
-    .stats {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 2rem;
-    }
-    .stat-card {
-      background: #f7f9fd;
-      border-radius: 8px;
-      padding: 16px 8px;
-      text-align: center;
-    }
-    .stat-number {
-      font-family: 'Oswald', sans-serif;
-      font-size: 2rem;
-      font-weight: 700;
-      color: #0057ff;
-      line-height: 1;
-    }
-    .stat-label {
-      font-size: .8rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: #566782;
-      margin-top: 4px;
-    }
+    /* Stats: one line */
+    .stats { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-bottom: 1.2rem; color: var(--muted); font-size: .85rem; }
+    .stats strong { color: var(--text); font-size: 1.05rem; }
 
     /* Streak calendar */
-    .section-title {
-      font-family: 'Oswald', sans-serif;
-      font-size: 0.8rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 2px;
-      color: #566782;
-      margin-bottom: 12px;
-    }
     .calendar {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
       gap: 4px;
-      margin-bottom: 2rem;
+      margin-bottom: 1.2rem;
     }
     .cal-header {
       font-family: 'Oswald', sans-serif;
@@ -108,7 +48,7 @@
       letter-spacing: 1px;
     }
     .cal-day {
-      aspect-ratio: 1;
+      height: 40px;
       border-radius: 4px;
       display: flex;
       align-items: center;
@@ -151,60 +91,20 @@
     }
     .month-btn:hover { border-color: #566782; color: #0057ff; }
 
-    /* Log entries */
-    .log-entry {
-      border: 1px solid #d8e2f1;
-      border-radius: 8px;
-      padding: 16px;
-      margin-bottom: 10px;
-      transition: all 0.15s;
-    }
-    .log-entry:hover { border-color: #d8e2f1; }
-    .log-header {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px 12px;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-    .log-date {
-      font-family: 'Oswald', sans-serif;
-      font-size: 0.95rem;
-      font-weight: 600;
-      color: #0057ff;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-    .log-status {
-      font-size: .8rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      padding: 3px 8px;
-      border-radius: 4px;
-    }
-    .log-status.complete { background: #0057ff; color: #ffffff; }
-    .log-status.partial { background: #f7f9fd; color: #566782; }
-    .log-duration {
-      font-size: 0.85rem;
-      color: #566782;
-      margin-bottom: 8px;
-    }
-    .log-exercises {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-    }
-    .log-exercise-tag {
-      overflow-wrap: anywhere;
-      font-size: .8rem;
-      background: #f7f9fd;
-      color: #566782;
-      padding: 3px 8px;
-      border-radius: 4px;
-      font-weight: 600;
-    }
+    /* One row for each workout; tap it for the details. */
+    .log-entry { border-top: 1px solid var(--line); }
+    .log-entry summary { display: flex; align-items: center; gap: 10px; min-height: 44px; list-style: none; cursor: pointer; }
+    .log-entry summary::-webkit-details-marker { display: none; }
+    .log-date { flex: none; min-width: 3rem; color: var(--muted); font-size: .8rem; }
+    .log-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; font-weight: 600; }
+    .log-entry[open] .log-name { white-space: normal; }
+    .log-time { flex: none; color: var(--muted); font-size: .8rem; }
+    .log-details { padding: 0 0 8px; color: var(--muted); font-size: .85rem; line-height: 1.6; overflow-wrap: anywhere; }
+    .log-details li { display: flex; justify-content: space-between; gap: 12px; }
+    .log-details li span:last-child { flex: none; }
+    .delete-btn, .show-all { background: none; border: 0; font-size: .85rem; font-weight: 600; cursor: pointer; }
+    .delete-btn { color: var(--danger); padding: 0 16px 0 0; }
+    .show-all { width: 100%; border-top: 1px solid var(--line); color: var(--accent); }
 
     .empty-state {
       text-align: center;
@@ -221,23 +121,10 @@
       font-weight: 600;
     }
 
-    .delete-btn {
-      background: none;
-      border: none;
-      color: #566782;
-      font-size: 0.8rem;
-      cursor: pointer;
-      padding: 2px 8px;
-      border-radius: 4px;
-      margin-left: 8px;
-    }
-    .delete-btn:hover { color: #e55; }
-    h1, .stat-number { color: var(--text); }
-    .header-stripe { background: var(--accent); height: 2px; }
-    .stat-card { border: 1px solid var(--line); }
     /* Stays on screen: the Home Screen app has no browser back button. */
-    .top-bar { position: sticky; top: 0; z-index: 10; margin: 0 -14px 8px; padding: env(safe-area-inset-top) 14px 0; background: var(--bg); }
-    .back-link { display: inline-flex; align-items: center; gap: 8px; padding: 0 16px 0 4px; color: var(--accent); font-size: 1rem; font-weight: 600; text-decoration: none; }
+    .top-bar { display: flex; align-items: center; position: sticky; top: 0; z-index: 10; margin: 0 -14px 8px; padding: env(safe-area-inset-top) 14px 0; background: var(--bg); }
+    .top-bar h1 { flex: 1; padding-right: 90px; font-size: 1rem; font-weight: 600; text-align: center; }
+    .back-link { width: 90px; display: inline-flex; align-items: center; gap: 8px; padding-left: 4px; color: var(--accent); font-size: 1rem; font-weight: 600; text-decoration: none; }
     .back-link i { width: 11px; height: 11px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); }
     html body { padding-top: 0; }
   </style>
@@ -245,29 +132,13 @@
 </head>
 <body>
   <div class="app">
-    <nav class="top-bar" aria-label="Workout navigation"><a href="/workout-timer/" class="back-link" id="timer-link"><i aria-hidden="true"></i>Back</a></nav>
-    <div class="account-slot"></div>
-    <div class="header">
-      <div class="header-left">
-        <h1>Workout Log</h1>
-      </div>
-    </div>
-    <div class="header-stripe"></div>
-
-    <!-- Stats -->
+    <nav class="top-bar" aria-label="Workout navigation"><a href="/workout-timer/" class="back-link" id="timer-link"><i aria-hidden="true"></i>Back</a><h1>History</h1></nav>
+    <!-- The timer page shows the account. -->
+    <div class="account-slot" hidden></div>
     <div class="stats">
-      <div class="stat-card">
-        <div class="stat-number" id="total-count">0</div>
-        <div class="stat-label">Total</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-number" id="this-month">0</div>
-        <div class="stat-label">This Month</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-number" id="streak">0</div>
-        <div class="stat-label">Week Streak</div>
-      </div>
+      <span><strong id="total-count">0</strong> total</span>
+      <span><strong id="this-month">0</strong> this month</span>
+      <span><strong id="streak">0</strong> week streak</span>
     </div>
 
     <!-- Calendar -->
@@ -279,7 +150,6 @@
     <div class="calendar" id="calendar"></div>
 
     <!-- Workout history -->
-    <div class="section-title">History</div>
     <div id="log-list"></div>
   </div>
 
@@ -290,6 +160,8 @@
     const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
     const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
+    const RECENT_ROWS = 10;
+    let showAll = false;
     let viewYear = new Date().getFullYear();
     let viewMonth = new Date().getMonth();
 
@@ -314,16 +186,18 @@
       return s > 0 ? `${m}m ${s}s` : `${m}m`;
     }
 
-    function formatDate(iso) {
+    function formatDay(iso) {
       const d = new Date(iso);
-      const day = d.getDate();
-      const month = MONTHS[d.getMonth()];
-      const year = d.getFullYear();
-      const hours = d.getHours();
-      const mins = d.getMinutes().toString().padStart(2, '0');
-      const ampm = hours >= 12 ? 'PM' : 'AM';
-      const h = hours % 12 || 12;
-      return `${month} ${day}, ${year} · ${h}:${mins} ${ampm}`;
+      const sameYear = d.getFullYear() === new Date().getFullYear();
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: sameYear ? undefined : 'numeric' });
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
+    }
+
+    function workoutName(entry, work) {
+      return entry.name || (work[0]?.name || 'Workout') + (work.length > 1 ? ` +${work.length - 1}` : '');
     }
 
     function getDateKey(iso) {
@@ -437,25 +311,26 @@
         return;
       }
 
-      list.innerHTML = sorted.map(entry => `
-        <div class="log-entry">
-          <div class="log-header">
-            <span class="log-date">${formatDate(entry.date)}</span>
-            <span>
-              <span class="log-status ${entry.completed ? 'complete' : 'partial'}">
-                ${entry.completed ? 'Complete' : 'Stopped'}
-              </span>
-              <button class="delete-btn" onclick="deleteEntry(${entry.id})" >Delete</button>
-            </span>
+      // A sync draws the list again, so keep open rows open.
+      const open = new Set([...list.querySelectorAll('details[open]')].map(row => row.dataset.id));
+      const shown = showAll ? sorted : sorted.slice(0, RECENT_ROWS);
+      list.innerHTML = shown.map(entry => {
+        const work = (entry.exercises || []).filter(ex => ex.kind !== 'rest');
+        const time = new Date(entry.date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+        return `
+        <details class="log-entry" data-id="${entry.id}" ${open.has(String(entry.id)) ? 'open' : ''}>
+          <summary>
+            <span class="log-date">${formatDay(entry.date)}</span>
+            <span class="log-name">${escapeHtml(workoutName(entry, work))}</span>
+            <span class="log-time">${entry.completed ? Math.max(1, Math.round(entry.totalDuration / 60)) + 'm' : 'Stopped'}</span>
+          </summary>
+          <div class="log-details">
+            <div>${time} · ${formatDuration(entry.totalDuration)}</div>
+            <ul>${work.map(ex => `<li><span>${escapeHtml(ex.name || 'Exercise')}</span><span>${ex.sets} × ${ex.work} s</span></li>`).join('')}</ul>
+            <button class="delete-btn" onclick="deleteEntry(${entry.id})">Delete</button>
           </div>
-          <div class="log-duration">${formatDuration(entry.totalDuration)}</div>
-          <div class="log-exercises">
-            ${(entry.exercises || []).filter(ex => ex.kind !== 'rest').map(ex =>
-              `<span class="log-exercise-tag">${ex.name || 'Exercise'} · ${ex.sets}×${ex.work}s</span>`
-            ).join('')}
-          </div>
-        </div>
-      `).join('');
+        </details>`;
+      }).join('') + (shown.length < sorted.length ? `<button class="show-all" onclick="showAll = true; render()">Show all ${sorted.length}</button>` : '');
     }
 
     function renderStats(log) {
