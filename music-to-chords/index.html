@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Music to chords</title>
+<meta name="description" content="Listens to music and writes down the chords.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  :root{--ink:#17162b;--dim:#5d5b75;--line:#dcdbe6;--sheet:#f8f8fc;--idle:#dfdfec}
+  html,body{height:100%}
+  body{background:var(--sheet);color:var(--ink);font:400 1.0625rem/1.4 Archivo,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;min-height:100dvh}
+  button,label.btn{font:600 1.0625rem/1.2 Archivo,'Helvetica Neue',Arial,sans-serif;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  :focus-visible{outline:3px solid #5148d8;outline-offset:2px}
+  [hidden]{display:none!important}
+
+  /* The stage takes the colour of the chord. Neighbours on the circle of fifths
+     have neighbouring hues; major is light, minor is dark. */
+  .stage{--bg:var(--idle);--fg:var(--ink);--lit:#5148d8;background:var(--bg);color:var(--fg);transition:background-color .18s,color .18s;
+    padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left));flex:none;height:min(52dvh,480px);min-height:300px;display:flex;flex-direction:column;overflow:hidden}
+  .major{--bg:oklch(.84 .11 var(--h));--fg:var(--ink);--lit:oklch(.55 .19 var(--h))}
+  .minor{--bg:oklch(.36 .1 var(--h));--fg:#fff;--lit:oklch(.72 .15 var(--h))}
+  .top{display:flex;justify-content:space-between;gap:16px;min-height:24px;font-weight:500;font-variant-numeric:tabular-nums}
+  .now{flex:1;display:flex;align-items:center;min-height:0;font-weight:700;font-stretch:80%;letter-spacing:-.03em;line-height:1;font-size:clamp(5.5rem,min(30vw,26dvh),13rem);white-space:nowrap}
+  .now.words{font-size:clamp(2.6rem,11vw,5rem);font-stretch:88%;white-space:normal;letter-spacing:-.025em;text-wrap:balance}
+  .now sup{font-size:.48em;font-weight:600;letter-spacing:-.01em;align-self:flex-start;margin-top:.55em;line-height:1}
+  .now sub{font-size:.42em;font-weight:500;align-self:flex-end;margin-bottom:.5em;line-height:1}
+  .keys{position:relative;display:flex;height:27%;min-height:84px;width:100%;max-width:720px;gap:2px}
+  .keys i{display:flex;align-items:flex-end;justify-content:center;font:600 .875rem/1 Archivo,Arial,sans-serif;font-style:normal;padding-bottom:9px;transition:background-color .12s}
+  .keys .w{flex:1;background:#fff;color:#fff;border-radius:4px 4px 0 0}
+  .keys .b{position:absolute;top:0;height:58%;width:4.3%;background:var(--ink);color:var(--ink);border-radius:0 0 4px 4px;z-index:1;padding-bottom:7px;font-size:.75rem}
+  .keys .on{background:var(--lit);color:#fff}
+  .minor .keys .on{color:var(--ink)}
+  .keys .b.on{box-shadow:0 0 0 2px #fff}
+
+  main{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:16px max(20px,env(safe-area-inset-right)) 24px max(20px,env(safe-area-inset-left))}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;margin-bottom:12px;min-height:44px}
+  .key{font-weight:700}
+  .bar label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+  .bar input{width:20px;height:20px;accent-color:#5148d8}
+  .bar button{min-height:44px;background:none;border:0;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+  .note{color:var(--dim);margin-bottom:12px;max-width:60ch}
+  .chords{list-style:none;display:flex;flex-wrap:wrap;gap:4px}
+  .chords li{flex:0 1 auto;min-width:60px;max-width:100%}
+  .chords button{width:100%;height:60px;border:0;border-radius:6px;background:var(--bg);color:var(--fg);text-align:left;padding:0 10px;font-weight:700;font-size:1.25rem;font-stretch:85%;white-space:nowrap}
+  .chords .gap{min-width:16px}
+  .chords .at button{box-shadow:0 0 0 2px var(--sheet),0 0 0 5px var(--ink)}
+  .chords button:disabled{cursor:default}
+
+  .controls{position:sticky;bottom:0;background:var(--sheet);border-top:1px solid var(--line);padding:12px max(20px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+  .controls>div{display:flex;gap:8px;max-width:1060px;margin:0 auto}
+  .btn{flex:1;min-height:56px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px;text-align:center;font-variant-numeric:tabular-nums}
+  .btn.primary{background:var(--ink);color:#fff}
+  .btn:hover:not(.primary){background:#ecebf5}
+  .btn:has(input:focus-visible){outline:3px solid #5148d8;outline-offset:2px}
+  .btn input{position:absolute;width:1px;height:1px;opacity:0}
+  .meter{width:44px;height:8px;border-radius:4px;background:#ffffff40;overflow:hidden}
+  .meter b{display:block;height:100%;background:#fff;transform-origin:left;transform:scaleX(0)}
+  .btn{white-space:nowrap}
+  @media (max-width:480px){.btn{padding:0 6px}.controls>div{gap:6px}}
+  @media (min-width:1100px){.stage{padding-left:calc(50vw - 530px);padding-right:calc(50vw - 530px)}}
+  @media (max-height:520px){.stage{height:62dvh;min-height:210px}.keys{min-height:60px}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="stage" id="stage">
+  <div class="top"><span id="status" role="status"></span><span id="clock"></span></div>
+  <h1 class="now words" id="now">Music to chords</h1>
+  <div class="keys" id="keys" aria-hidden="true"></div>
+</section>
+
+<main>
+  <div class="bar" id="bar" hidden>
+    <span class="key" id="key"></span>
+    <label><input type="checkbox" id="simple"> Simple chords</label>
+    <button id="copy">Copy</button>
+  </div>
+  <p class="note" id="note">Play music near the microphone, or open a song.</p>
+  <ol class="chords" id="chords"></ol>
+</main>
+
+<div class="controls"><div>
+  <button class="btn primary" id="listen"><span id="listenText">Listen</span><span class="meter" id="meter" hidden><b></b></span></button>
+  <button class="btn" id="play" hidden>Play</button>
+  <button class="btn" id="tab" hidden>Browser tab</button>
+  <label class="btn" id="open">Open song<input type="file" id="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.flac,.ogg,.aac"></label>
+</div></div>
+<audio id="audio" preload="auto"></audio>
+
+<script src="/music-to-chords/chords.js"></script>
+<script src="/music-to-chords/app.js"></script>
+</body>
+</html>
