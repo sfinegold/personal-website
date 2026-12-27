@@ -80,7 +80,7 @@
     .btn:hover { transform: translateY(-1px); }
     .btn-add { background: transparent; border-style: dashed; color: var(--muted); width: 100%; margin: 4px 0 18px; }
     .btn-add:hover { color: var(--accent); border-color: var(--accent); }
-    .start-dock { position: fixed; bottom: calc(var(--tabs) + env(safe-area-inset-bottom)); left: 0; right: 0; z-index: 30; border-top: 1px solid var(--line); background: rgba(255, 255, 255, .96); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); padding: 8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); }
+    .start-dock { position: fixed; bottom: calc(var(--tabs) + var(--home-bar)); left: 0; right: 0; z-index: 30; border-top: 1px solid var(--line); background: rgba(255, 255, 255, .96); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); padding: 8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); }
     .start-dock-inner { display: flex; align-items: center; gap: 16px; max-width: 580px; margin: auto; }
     .total-time { flex: none; min-width: 80px; color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: 1px; }
     .total-time strong { display: block; margin-top: 3px; color: var(--text); font-family: 'Oswald', sans-serif; font-size: 1.65rem; font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; }
@@ -100,20 +100,20 @@
     .btn-next { background: var(--surface-raised); color: var(--accent); }
     .saved-section { border-top: 1px solid var(--line); padding: 10px 0; }
     .saved-toggle { display: flex; align-items: center; gap: 8px; background: transparent; border: 0; color: var(--text); font: 600 .8rem 'DM Sans', sans-serif; cursor: pointer; padding: 5px 0; width: 100%; }
-    .saved-list { display: none; margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; max-height: 60vh; overflow-y: auto; }
+    .saved-list { display: none; margin-top: 8px; }
     .saved-list.open { display: block; }
     .saved-actions { display: flex; gap: 8px; margin-top: 10px; }
     .saved-action-btn { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--muted); cursor: pointer; font: 500 .8rem 'DM Sans', sans-serif; padding: 10px 12px; }
     .saved-actions [hidden] { display: none; }
     .saved-action-btn.danger { color: var(--danger); }
-    .saved-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border-bottom: 1px solid var(--line); font-size: .83rem; cursor: pointer; }
-    .saved-item:last-child { border-bottom: 0; }
-    .saved-item:hover { background: var(--surface-raised); }
-    .workout-option { width: 100%; text-align: left; color: var(--text); background: transparent; border: 0; border-bottom: 1px solid var(--line); font-family: inherit; }
-    .saved-item-info { display: block; color: var(--muted); font-size: .8rem; margin-top: 4px; }
+    .saved-item { display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid var(--line); font-size: .9rem; cursor: pointer; }
+    @media (hover: hover) { .saved-item:hover { background: var(--surface-raised); } }
+    .saved-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .workout-option { width: 100%; padding: 0; text-align: left; color: var(--text); background: transparent; border-width: 1px 0 0; font-family: inherit; }
+    .saved-item-info { flex: none; color: var(--muted); font-size: .8rem; }
     .saved-item-actions { display: flex; align-items: center; gap: 6px; }
-    .saved-default-btn { border: 1px solid var(--line); border-radius: 6px; color: var(--muted); background: transparent; cursor: pointer; font-size: .8rem; padding: 5px 8px; }
-    .saved-default-btn.active { border-color: var(--accent); color: var(--accent); }
+    .saved-default-btn { border: 0; background: transparent; cursor: pointer; font-size: .8rem; padding: 0 4px; }
+    .saved-default-btn.active { color: var(--muted); }
     .saved-item-del { color: var(--muted); border: 0; background: transparent; min-width: 44px; font-size: 1.4rem; cursor: pointer; }
     .rest-hint { font-size: .8rem; color: var(--muted); margin-top: 10px; line-height: 1.6; }
     .timer-view { display: none; text-align: center; padding-top: 4px; }
@@ -131,7 +131,7 @@
     .upcoming h3 { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 10px; }
     .upcoming-item { padding: 10px 0; font-size: .8rem; color: var(--muted); border-bottom: 1px solid var(--line); }
     .upcoming-item.current { color: var(--accent); }
-    .toast { display: none; position: fixed; bottom: calc(var(--tabs) + 84px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); background: var(--accent); color: var(--ink); padding: 12px 18px; border-radius: 10px; font-size: .8rem; box-shadow: 0 4px 25px #0006; z-index: 100; }
+    .toast { display: none; position: fixed; bottom: calc(var(--tabs) + 84px + var(--home-bar)); left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); background: var(--accent); color: var(--ink); padding: 12px 18px; border-radius: 10px; font-size: .8rem; box-shadow: 0 4px 25px #0006; z-index: 100; }
     .toast.show { display: block; }
     .confetti-container { position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden; }
     .confetti { position: absolute; top: -20px; border-radius: 2px; animation: confettiFall linear forwards; }
@@ -160,13 +160,12 @@
     .dose { flex: none; max-width: 30%; color: var(--accent); font-size: .8rem; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; }
     .rehab-foot { color: var(--muted); font-size: .8rem; line-height: 1.6; text-align: center; }
     .btn-start, .btn-pause, .btn-go { background: white; color: var(--accent); }
-    .quick-btn, .log-link, .saved-action-btn, .saved-toggle, .saved-default-btn, .btn-restart, .btn-restart-round { color: var(--accent); }
+    .quick-btn, .log-link, .saved-action-btn, .saved-toggle, .saved-default-btn:not(.active), .btn-restart, .btn-restart-round { color: var(--accent); }
 
     @media (max-width: 480px) {
       .workout-update { flex-wrap: wrap; }
       .exercise-nav { flex-wrap: wrap; }
       .exercise-nav .btn { min-width: 130px; }
-      .saved-item { flex-wrap: wrap; }
     }
     /* Page hierarchy: recent shortcuts, selected workout, then supporting controls. */
     /* For screen readers only. */
@@ -218,10 +217,11 @@
     @media (max-width: 400px) { .account-slot .account-bar { flex-wrap: wrap; } }
 
     /* Bottom tabs. Both views stay in one page, so a running workout goes on in the Calendar tab. */
-    :root { --tabs: 54px; }
-    html body { padding-bottom: calc(var(--tabs) + 90px + env(safe-area-inset-bottom)); }
-    .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--line); background: white; }
-    .tab-bar button { position: relative; flex: 1; max-width: 290px; height: var(--tabs); display: grid; place-content: center; justify-items: center; gap: 3px; border: 0; background: none; color: var(--muted); font-size: .7rem; font-weight: 500; cursor: pointer; }
+    /* The iPhone home bar needs only the lower part of its safe area, so the tabs may use the rest. */
+    :root { --tabs: 48px; --home-bar: max(0px, calc(env(safe-area-inset-bottom) - 16px)); }
+    html body { padding-bottom: calc(var(--tabs) + 90px + var(--home-bar)); }
+    .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; display: flex; justify-content: center; padding-bottom: var(--home-bar); border-top: 1px solid var(--line); background: white; }
+    .tab-bar button { position: relative; flex: 1; max-width: 290px; height: var(--tabs); display: grid; place-content: center; justify-items: center; gap: 2px; border: 0; background: none; color: var(--muted); font-size: .7rem; font-weight: 500; cursor: pointer; }
     .tab-bar button[aria-current=page] { color: var(--accent); font-weight: 600; }
     .tab-bar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
     /* A dot on the Calendar tab, where the account is, when a sync failed or the login expired. */
@@ -1229,10 +1229,8 @@
       }
       list.innerHTML = saved.map((s, i) => `
         <div class="saved-item" onclick="loadSavedExercise(${i})">
-          <div>
-            <div>${escapeHtml(s.name)}</div>
-            <span class="saved-item-info">${rowSummary(s)}</span>
-          </div>
+          <span class="saved-name">${escapeHtml(s.name)}</span>
+          <span class="saved-item-info">${rowSummary(s)}</span>
           <button class="saved-item-del" aria-label="Delete ${escapeHtml(s.name)}" onclick="event.stopPropagation(); deleteSavedExercise(${i})">&times;</button>
         </div>
       `).join('');
@@ -1480,19 +1478,13 @@
       const defaultWorkoutName = getDefaultWorkoutName();
       const builtIns = BUILT_IN_WORKOUTS.map((workout, i) => saved.some(w => w.name === workout.name) ? '' : `
         <button class="saved-item workout-option" onclick="loadWorkoutOption(${i})">
-          <span>${escapeHtml(workout.name)}
-            <span class="saved-item-info">9 exercises · 20s each · 3 rounds · 60s between rounds</span>
-          </span>
+          <span class="saved-name">${escapeHtml(workout.name)}</span>
         </button>
       `).join('');
       list.innerHTML = builtIns + saved.map((workout, i) => {
-        const totalSets = workout.exercises.filter(ex => ex.kind !== 'rest').reduce((sum, ex) => sum + ex.sets, 0);
         return `
           <div class="saved-item" onclick="loadSavedWorkout(${i})">
-            <div>
-              <div>${escapeHtml(workout.name)}</div>
-              <span class="saved-item-info">${workout.exercises.filter(ex => ex.kind !== 'rest').length} exercises · ${totalSets} total sets${defaultWorkoutName === workout.name ? ' · default' : ''}</span>
-            </div>
+            <span class="saved-name">${escapeHtml(workout.name)}</span>
             <div class="saved-item-actions">
               <button class="saved-default-btn ${defaultWorkoutName === workout.name ? 'active' : ''}" onclick="event.stopPropagation(); setDefaultWorkout(${i})">${defaultWorkoutName === workout.name ? 'Default' : 'Set default'}</button>
               <button class="saved-item-del" aria-label="Delete ${escapeHtml(workout.name)}" onclick="event.stopPropagation(); deleteSavedWorkout(${i})">&times;</button>
