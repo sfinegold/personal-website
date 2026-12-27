@@ -117,6 +117,20 @@
     return { templates, gram };
   }
 
+  // Position of a time on the beat grid; the grid goes on at both ends.
+  function beatAt(times, period, t) {
+    const last = times.length - 1;
+    if (t <= times[0]) return (t - times[0]) / period;
+    if (t >= times[last]) return last + (t - times[last]) / period;
+    let lo = 0, hi = last; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (times[m] <= t) lo = m; else hi = m; }
+    return lo + (t - times[lo]) / (times[hi] - times[lo]);
+  }
+  function timeAt(times, period, beat) {
+    const last = times.length - 1;
+    if (beat <= 0) return times[0] + beat * period; if (beat >= last) return times[last] + (beat - last) * period;
+    const i = Math.floor(beat); return times[i] + (beat - i) * (times[i + 1] - times[i]);
+  }
+
   function median(values) { const v = Array.from(values).sort((a, b) => a - b); return v.length ? v[v.length >> 1] : 0; }
 
   class Analyzer {
@@ -209,25 +223,54 @@
       return this.active;
     }
 
-    beats() {
+    /** Onset strength over time, once per result. */
+    onsets() {
       const f = this.flux, n = f.length, rate = this.sr / FLUX_HOP; if (n < rate * 4) return null;
       const on = new Float32Array(n); let run = 0; const W = Math.round(rate * .4);
       for (let i = 0; i < n + W; i += 1) { if (i < n) run += f[i]; if (i >= 2 * W) run -= f[i - 2 * W]; if (i >= W) on[i - W] = Math.max(0, f[i - W] - run / (2 * W)); }
       let sd = 0; for (const v of on) sd += v * v; sd = Math.sqrt(sd / n) || 1; for (let i = 0; i < n; i += 1) on[i] /= sd;
-      let best = 0, lag = 0;
-      for (let L = Math.round(rate * 60 / 200); L <= rate * 60 / 50; L += 1) {
-        let s = 0; for (let i = L; i < n; i += 1) s += on[i] * on[i - L];
-        s = s / (n - L) * Math.exp(-.5 * (Math.log2(60 * rate / L / 110) / .7) ** 2); if (s > best) { best = s; lag = L; }
+      return on;
+    }
+
+    /** Beat times. Chord changes, when known, decide between tempos that sound alike. */
+    beats(on, changes = []) {
+      if (!on) return null;
+      const n = on.length, rate = this.sr / FLUX_HOP, first = Math.round(rate * 60 / 200), last = Math.round(rate * 60 / 50);
+      const same = new Float32Array(last * 4 + 3);
+      for (let L = first - 1; L < same.length && L < n * .7; L += 1) { let s = 0; for (let i = L; i < n; i += 1) s += on[i] * on[i - L]; same[L] = s / (n - L); }
+      const near = (L) => Math.max(same[L - 1] || 0, same[L] || 0, same[L + 1] || 0), picks = [];
+      for (let L = first; L <= last; L += 1) {
+        // A real beat also repeats after two and four beats.
+        const v = (same[L] + .7 * near(2 * L) + .7 * near(4 * L)) * Math.exp(-.5 * (Math.log2(60 * rate / L / 110) / .7) ** 2);
+        picks.push({ L, v });
       }
-      if (!lag) return null;
-      const score = new Float32Array(n), back = new Int32Array(n).fill(-1);
+      const peaks = picks.filter((p, i) => p.v > 0 && p.v >= (picks[i - 1] || p).v && p.v >= (picks[i + 1] || p).v).sort((a, b) => b.v - a.v).slice(0, 8);
+      let best = null;
+      for (const { L, v } of peaks) {
+        const times = this.track(on, L); if (times.length < 4) continue;
+        // The average step is finer than one hop.
+        const period = (times[times.length - 1] - times[0]) / (times.length - 1); let fit = 0, bars = 0;
+        if (changes.length > 1) {
+          const place = changes.map((c) => beatAt(times, period, c));
+          for (const x of place) fit += 1 - 4 * Math.abs(x - Math.round(x));
+          fit /= place.length;
+          for (const m of [3, 4]) for (let o = 0; o < m; o += 1) bars = Math.max(bars, place.filter((x) => ((Math.round(x) - o) % m + m) % m === 0).length / place.length * (m === 3 ? .9 : 1));
+        }
+        const score = v * (1 + fit + 1.5 * bars);
+        if (!best || score > best.score) best = { times, period, score };
+      }
+      return best;
+    }
+
+    track(on, lag) {
+      const n = on.length, score = new Float32Array(n), back = new Int32Array(n).fill(-1);
       for (let i = 0; i < n; i += 1) {
         let m = 0; for (let p = i - 2 * lag; p <= i - (lag >> 1); p += 1) if (p >= 0) { const v = score[p] - 100 * Math.log((i - p) / lag) ** 2; if (v > m) { m = v; back[i] = p; } }
         score[i] = on[i] + m;
       }
       let at = n - 1; for (let i = Math.max(0, n - lag); i < n; i += 1) if (score[i] > score[at]) at = i;
       const times = []; while (at >= 0) { times.push(at * FLUX_HOP / this.sr + FLUX_SIZE / 2 / this.sr); at = back[at]; }
-      return { times: times.reverse(), period: lag / rate };
+      return times.reverse();
     }
 
     /** Chords so far: { segments: [{ start, end, root, quality, bass, tones }], key, solo }. */
@@ -255,12 +298,12 @@
       }
       const thickness = polyN ? poly / polyN : 0, solo = thickness < SOLO_BELOW;
       let key = findKey(total);
-      const beats = this.beats();
-      // Cost to change chord at each frame: low on a beat, high between beats.
-      const base = solo ? COST.solo : COST.change, change = new Float32Array(T).fill(base * (beats ? COST.offBeat : 1));
-      if (beats) for (const b of beats.times) { const i = Math.round(b / dt); if (i >= 0 && i < T) change[i] = base; }
-      let path;
+      const onsets = this.onsets(), base = solo ? COST.solo : COST.change, change = new Float32Array(T);
+      let beats = this.beats(onsets), path;
       for (let pass = 0; pass < 2; pass += 1) {
+        // Cost to change chord at each frame: low on a beat, high between beats.
+        change.fill(base * (beats ? COST.offBeat : 1));
+        if (beats) for (const b of beats.times) { const i = Math.round(b / dt); if (i >= 0 && i < T) change[i] = base; }
         const bonus = STATES.map((s) => {
           const inside = s.tones.filter((p) => SCALE[key.mode].includes((p - key.root + 12) % 12)).length / s.tones.length;
           const dominant = key.mode === 'minor' && (s.root - key.root + 12) % 12 === 7 && (s.quality === '' || s.quality === '7');
@@ -272,6 +315,8 @@
         const chordNotes = Float32Array.from(total, (v) => v * .5);
         path.forEach((s) => { if (s !== NONE) STATES[s].tones.forEach((p, i) => { chordNotes[p] += i ? .35 : .5; }); });
         key = findKey(chordNotes, path);
+        const changes = []; for (let t = 0; t < T; t += 1) if (path[t] !== NONE && (!t || path[t] !== path[t - 1])) changes.push((t - .5) * dt);
+        beats = this.beats(onsets, changes) || beats;
       }
       // A gap shorter than a second inside the music belongs to the chord before it.
       for (let t = 1, from = 0; t <= T; t += 1) if (t === T || path[t] !== path[t - 1]) {
@@ -293,7 +338,7 @@
         return seg;
       });
       out[out.length - 1].end = this.length / this.sr;
-      return { segments: out, key, solo, thickness, period: beats ? beats.period : null, duration: this.length / this.sr };
+      return { segments: out, key, solo, thickness, period: beats ? beats.period : null, beats: beats ? beats.times : [], duration: this.length / this.sr };
     }
 
     viterbi(high, low, on, change, bonus, solo) {
@@ -352,21 +397,80 @@
     if ([7, 2, 9, 4, 11, 6].includes(major)) return SHARP;
     return [5, 10, 3, 8, 1].includes(major) ? FLAT : MIXED;
   }
+  const LETTERS = 'CDEFGAB', NATURAL = [0, 2, 4, 5, 7, 9, 11];
+  /** Correct note names, one for each of seg.tones: A7 has C♯, never D♭. */
+  function spell(seg, key) {
+    const root = noteNames(key)[seg.root], from = LETTERS.indexOf(root[0]);
+    return seg.tones.map((p) => {
+      const up = (p - seg.root + 12) % 12, step = up === 0 ? 0 : up === 2 ? 1 : up <= 4 ? 2 : up === 5 ? 3 : up <= 8 ? 4 : 6;
+      const l = (from + step) % 7, shift = (p - NATURAL[l] + 18) % 12 - 6;
+      return LETTERS[l] + (shift > 0 ? '♯'.repeat(shift) : '♭'.repeat(-shift));
+    });
+  }
   const LABEL = { m7b5: 'm7♭5' };
   function chordName(seg, key) {
     if (seg.root < 0) return ''; const n = noteNames(key);
-    return n[seg.root] + (LABEL[seg.quality] || seg.quality) + (seg.bass >= 0 && seg.bass !== seg.root ? '/' + n[seg.bass] : '');
+    return n[seg.root] + (LABEL[seg.quality] || seg.quality) + (seg.bass >= 0 && seg.bass !== seg.root ? '/' + spell(seg, key)[seg.tones.indexOf(seg.bass)] : '');
   }
   function simplify(segments) {
     const to = { 7: '', maj7: '', m7: 'm', m7b5: 'dim' }, out = [];
     for (const s of segments) {
       const quality = to[s.quality] !== undefined ? to[s.quality] : s.quality, last = out[out.length - 1];
       if (last && last.root === s.root && last.quality === quality) { last.end = s.end; continue; }
-      out.push({ ...s, quality, tones: s.tones.slice(0, 3), bass: s.root });
+      out.push({ ...s, quality, tones: s.tones.slice(0, 3), bass: s.tones.slice(0, 3).includes(s.bass) ? s.bass : s.root });
     }
     return out;
   }
+  /** Puts the chords on a beat grid with bars.
+   *  options: speed (.5, 1, 2), meter (3, 4), shift (beats to move the bar lines). */
+  function notate(result, segments, options = {}) {
+    let { beats: times, period } = result; const chords = segments.filter((s) => s.root >= 0);
+    if (!chords.length) return null;
+    if (!times || times.length < 4) { period = .5; times = [0, .5, 1, 1.5].map((t) => t + chords[0].start); }
+    const speed = options.speed || 1;
+    if (speed !== 1) {
+      // A new grid over the old one, at the phase that meets most chord changes.
+      let best = null; const count = Math.floor((times.length - 1) * speed);
+      for (let k = 0; k < 6; k += 1) {
+        const phase = k / 6; let v = 0;
+        for (const c of chords) { const x = beatAt(times, period, c.start) * speed - phase; v += Math.abs(x - Math.round(x)); }
+        if (!best || v < best.v - 1e-6) best = { v, phase };
+      }
+      const grid = []; for (let i = 0; i <= count; i += 1) grid.push(timeAt(times, period, (i + best.phase) / speed));
+      times = grid; period /= speed;
+    }
+    const events = [];
+    for (const seg of chords) {
+      const from = Math.round(beatAt(times, period, seg.start)), to = Math.round(beatAt(times, period, seg.end)), last = events[events.length - 1];
+      if (to <= from) continue;
+      if (last && last.to > from) last.to = from;
+      events.push({ from, to, seg });
+    }
+    if (!events.length) return null;
+    // Bar lines go where chords change most, and long chords count more.
+    let best = null;
+    for (const meter of options.meter ? [options.meter] : [4, 3]) for (let o = 0; o < meter; o += 1) {
+      let v = 0, all = 0; events.forEach((e, i) => { const w = Math.min(4, e.to - e.from) * (i ? 1 : 1.5); all += w; if (((e.from - o) % meter + meter) % meter === 0) v += w; });
+      v = v / all * (meter === 3 ? .85 : 1); if (!best || v > best.v + 1e-6) best = { v, meter, o };
+    }
+    const { meter } = best, offset = best.o + (options.shift || 0);
+    // The ring of the last chord does not need a bar of its own.
+    const end = events[events.length - 1], over = ((end.to - offset) % meter + meter) % meter;
+    if (over === 1 && end.to - end.from > meter / 2) end.to -= 1;
+    const start = offset + Math.floor((events[0].from - offset) / meter) * meter, bars = [];
+    for (let b = start, e = 0; b < end.to; b += meter) {
+      const parts = [];
+      for (let at = b; at < b + meter;) {
+        while (e < events.length && events[e].to <= at) e += 1;
+        const now = events[e], inside = now && now.from <= at;
+        const stop = Math.min(b + meter, inside ? now.to : now ? now.from : b + meter);
+        parts.push({ beats: stop - at, seg: inside ? now.seg : null, tied: !!inside && now.from < at, start: timeAt(times, period, at), end: timeAt(times, period, stop) }); at = stop;
+      }
+      bars.push({ start: timeAt(times, period, b), end: timeAt(times, period, b + meter), parts });
+    }
+    return { meter, bpm: Math.round(60 / period), bars };
+  }
   function analyze(audio, sampleRate) { const a = new Analyzer(sampleRate); a.push(audio); a.end(); return a.result(); }
 
-  return { Analyzer, analyze, chordName, noteNames, simplify, COST };
+  return { Analyzer, analyze, chordName, noteNames, spell, simplify, notate, COST };
 });
