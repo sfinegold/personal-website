@@ -17,8 +17,6 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/workout-timer/theme.css">
   <style>
-    .workout-picker { margin-bottom: 20px; }
-    .workout-picker label { display: block; color: var(--muted); font-size: .8rem; margin-bottom: 7px; }
     .btn-start, .btn-pause, .btn-go { background: white; color: var(--accent); }
     .app { max-width: 580px; width: 100%; }
     .header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
@@ -82,7 +80,7 @@
     .btn:hover { transform: translateY(-1px); }
     .btn-add { background: transparent; border-style: dashed; color: var(--muted); width: 100%; margin: 4px 0 18px; }
     .btn-add:hover { color: var(--accent); border-color: var(--accent); }
-    .start-dock { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; border-top: 1px solid var(--line); background: rgba(255, 255, 255, .96); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); padding: 10px max(16px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+    .start-dock { position: fixed; bottom: calc(var(--tabs) + env(safe-area-inset-bottom)); left: 0; right: 0; z-index: 30; border-top: 1px solid var(--line); background: rgba(255, 255, 255, .96); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); padding: 8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); }
     .start-dock-inner { display: flex; align-items: center; gap: 16px; max-width: 580px; margin: auto; }
     .total-time { flex: none; min-width: 80px; color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: 1px; }
     .total-time strong { display: block; margin-top: 3px; color: var(--text); font-family: 'Oswald', sans-serif; font-size: 1.65rem; font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; }
@@ -133,7 +131,7 @@
     .upcoming h3 { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 10px; }
     .upcoming-item { padding: 10px 0; font-size: .8rem; color: var(--muted); border-bottom: 1px solid var(--line); }
     .upcoming-item.current { color: var(--accent); }
-    .toast { display: none; position: fixed; bottom: calc(110px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); background: var(--accent); color: var(--ink); padding: 12px 18px; border-radius: 10px; font-size: .8rem; box-shadow: 0 4px 25px #0006; z-index: 100; }
+    .toast { display: none; position: fixed; bottom: calc(var(--tabs) + 84px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); background: var(--accent); color: var(--ink); padding: 12px 18px; border-radius: 10px; font-size: .8rem; box-shadow: 0 4px 25px #0006; z-index: 100; }
     .toast.show { display: block; }
     .confetti-container { position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden; }
     .confetti { position: absolute; top: -20px; border-radius: 2px; animation: confettiFall linear forwards; }
@@ -164,29 +162,30 @@
     .btn-start, .btn-pause, .btn-go { background: white; color: var(--accent); }
     .quick-btn, .log-link, .saved-action-btn, .saved-toggle, .saved-default-btn, .btn-restart, .btn-restart-round { color: var(--accent); }
 
-    .page-links { display: flex; align-items: center; gap: 14px; }
     @media (max-width: 480px) {
       .page-header { gap: 8px; }
-      .page-links { gap: 10px; }
       .workout-update { flex-wrap: wrap; }
       .exercise-nav { flex-wrap: wrap; }
       .exercise-nav .btn { min-width: 130px; }
       .saved-item { flex-wrap: wrap; }
     }
     /* Page hierarchy: recent shortcuts, selected workout, then supporting controls. */
-    .page-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
-    .page-header h1 { font: 500 .95rem/1.3 'DM Sans', sans-serif; letter-spacing: -.02em; text-transform: none; }
-    .page-header .log-link { display: inline-flex; align-items: center; padding: 6px 4px; background: none; border: 0; font-weight: 400; font-size: .8rem; }
+    .page-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+    .page-header h1 { color: var(--muted); font: 500 .8rem/1.3 'DM Sans', sans-serif; letter-spacing: -.02em; text-transform: none; }
     /* One line that scrolls sideways. */
-    .recent-workouts { display: flex; align-items: center; gap: 10px; margin: -10px 0 12px; }
+    .recent-workouts { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
     .recent-workouts[hidden] { display: none; }
     .recent-label { flex: none; color: var(--muted); font-size: .8rem; }
     .recent-pills { display: flex; gap: 8px; min-width: 0; margin-right: -14px; padding-right: 14px; overflow-x: auto; scrollbar-width: none; }
     .recent-pills::-webkit-scrollbar { display: none; }
     .recent-pill { flex: none; padding: 0 12px; border: 1px solid var(--line); border-radius: 22px; background: white; color: var(--accent); font: 400 .8rem 'DM Sans', sans-serif; white-space: nowrap; cursor: pointer; }
-    .workout-picker { padding: 18px 16px; margin-bottom: 22px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
-    .workout-picker label { font-size: .8rem; margin-bottom: 7px; }
-    .workout-picker .pick { color: var(--accent); font-size: 1.25rem; }
+    .workout-picker { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .workout-picker .pick { flex: 0 1 auto; min-width: 0; min-height: 44px; padding: 0; gap: 6px; border: 0; color: var(--text); font-size: 1rem; }
+    .workout-picker .pick > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .workout-picker .pick:focus-within { box-shadow: none; }
+    .workout-picker .chevron { color: var(--accent); }
+    .set-default { flex: none; margin-left: auto; padding: 0 4px; border: 0; background: none; color: var(--accent); font-size: .8rem; cursor: pointer; }
+    .set-default[hidden] { display: none; }
     .setup-toolbar { margin-bottom: 9px; }
     .setup-toolbar h2 { font-size: .85rem; font-weight: 600; }
     .all-sets-label { color: var(--muted); font-size: .8rem; margin-right: 2px; }
@@ -217,7 +216,108 @@
     .app:has(.setup-view.hidden) .recent-workouts { display: none; }
     .app:has(.setup-view.hidden) .workout-picker { display: none; }
     #tab-rehab h1 { font: 600 1.4rem/1.3 'DM Sans', sans-serif; text-transform: none; letter-spacing: -.03em; }
-    @media (max-width: 400px) { .workout-picker { padding: 14px 12px; } .account-slot .account-bar { flex-wrap: wrap; } }
+    @media (max-width: 400px) { .account-slot .account-bar { flex-wrap: wrap; } }
+
+    /* Bottom tabs. Both views stay in one page, so a running workout goes on in the Calendar tab. */
+    :root { --tabs: 54px; }
+    html body { padding-bottom: calc(var(--tabs) + 90px + env(safe-area-inset-bottom)); }
+    .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--line); background: white; }
+    .tab-bar button { flex: 1; max-width: 290px; height: var(--tabs); display: grid; place-content: center; justify-items: center; gap: 3px; border: 0; background: none; color: var(--muted); font-size: .7rem; font-weight: 500; cursor: pointer; }
+    .tab-bar button[aria-current=page] { color: var(--accent); font-weight: 600; }
+    .tab-bar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+    .calendar-view { display: none; }
+    .show-calendar .calendar-view { display: block; }
+    .show-calendar .recent-workouts, .show-calendar .workout-main, .show-calendar .account-slot { display: none; }
+
+    /* Stats: one line */
+    .stats { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-bottom: 1.2rem; color: var(--muted); font-size: .85rem; }
+    .stats strong { color: var(--text); font-size: 1.05rem; }
+
+    /* Streak calendar */
+    .calendar {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-bottom: 1.2rem;
+    }
+    .cal-header {
+      font-family: 'Oswald', sans-serif;
+      font-size: .8rem;
+      text-transform: uppercase;
+      color: #566782;
+      text-align: center;
+      padding: 4px 0;
+      letter-spacing: 1px;
+    }
+    .cal-day {
+      height: 40px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .8rem;
+      color: #566782;
+      background: var(--surface);
+    }
+    .cal-day.empty { background: transparent; }
+    .cal-day.today { border: 2px solid #0057ff; color: #0057ff; font-weight: 700; }
+    .cal-day.has-workout { background: #0057ff; color: #ffffff; font-weight: 600; }
+    .cal-day.has-workout.partial { background: #566782; color: #ffffff; }
+    .cal-day.future { background: transparent; color: #d8e2f1; }
+
+    .month-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .month-label {
+      font-family: 'Oswald', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #15243b;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .month-btn {
+      background: none;
+      border: 1px solid #d8e2f1;
+      color: #566782;
+      min-width: 72px;
+      padding: 4px 14px;
+      border-radius: 8px;
+      font-family: 'Oswald', sans-serif;
+      font-size: .8rem;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .month-btn:hover { border-color: #566782; color: #0057ff; }
+
+    /* One row for each workout; tap it for the details. */
+    .log-entry { border-top: 1px solid var(--line); }
+    .log-entry summary { display: flex; align-items: center; gap: 10px; min-height: 44px; list-style: none; cursor: pointer; }
+    .log-entry summary::-webkit-details-marker { display: none; }
+    .log-date { flex: none; min-width: 3rem; color: var(--muted); font-size: .8rem; }
+    .log-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; font-weight: 600; }
+    .log-entry[open] .log-name { white-space: normal; }
+    .log-time { flex: none; color: var(--muted); font-size: .8rem; }
+    .log-details { padding: 0 0 8px; color: var(--muted); font-size: .85rem; line-height: 1.6; overflow-wrap: anywhere; }
+    .log-details li { display: flex; justify-content: space-between; gap: 12px; }
+    .log-details li span:last-child { flex: none; }
+    .delete-btn, .show-all { background: none; border: 0; font-size: .85rem; font-weight: 600; cursor: pointer; }
+    .delete-btn { color: var(--danger); padding: 0 16px 0 0; }
+    .show-all { width: 100%; border-top: 1px solid var(--line); color: var(--accent); }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: #566782;
+    }
+    .empty-state p {
+      margin-bottom: 1rem;
+      font-size: 0.95rem;
+    }
+
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   </style>
 </head>
@@ -225,7 +325,7 @@
   <div class="app">
     <header class="page-header">
       <h1>Workout timer</h1>
-      <nav class="page-links" aria-label="Workout navigation"><a href="/workout-timer/log/" class="log-link" id="log-link">History</a><span class="account-access"></span></nav>
+      <span class="account-access"></span>
     </header>
       <div class="recent-workouts" id="recent-workouts" hidden>
         <div class="recent-label">Recent</div>
@@ -233,12 +333,12 @@
       </div>
     <main class="workout-main">
     <div class="workout-picker">
-      <label for="workout-picker">Selected workout</label>
       <div class="pick"><span id="workout-picker-name">Full-body kettlebell circuit</span><i class="chevron" aria-hidden="true"></i>
-      <select id="workout-picker" onchange="selectWorkout(this.value); showPickedWorkout()">
+      <select id="workout-picker" aria-label="Workout" onchange="selectWorkout(this.value); showPickedWorkout()">
         <option value="full-body">Full-body kettlebell circuit</option>
         <option value="rehab">Shoulder Rehab</option>
       </select></div>
+      <button class="set-default" id="set-default" onclick="setCurrentAsDefault()" hidden>Set default</button>
     </div>
 
     <div id="tab-workout">
@@ -365,6 +465,24 @@
       <div class="rehab-foot">Tap an exercise to check it off &mdash; progress resets daily. Not medical advice; see a PT / sports-med if it&rsquo;s not improving in ~2 weeks, wakes you at night, or you notice weakness.</div>
     </div>
     </main>
+    <section class="calendar-view" aria-label="Calendar">
+    <div class="stats">
+      <span><strong id="total-count">0</strong> total</span>
+      <span><strong id="this-month">0</strong> this month</span>
+      <span><strong id="streak">0</strong> week streak</span>
+    </div>
+
+    <!-- Calendar -->
+    <div class="month-nav">
+      <button class="month-btn" onclick="prevMonth()">Prev</button>
+      <span class="month-label" id="month-label">March 2026</span>
+      <button class="month-btn" onclick="nextMonth()">Next</button>
+    </div>
+    <div class="calendar" id="calendar-days"></div>
+
+    <!-- Workout history -->
+    <div id="log-list"></div>
+    </section>
     <footer class="account-slot" aria-label="Workout account"></footer>
   </div>
 
@@ -382,6 +500,11 @@
       <button class="btn row-done" onclick="this.closest('dialog').close()">Done</button>
     </div>
   </dialog>
+
+  <nav class="tab-bar" aria-label="Views">
+    <button id="tab-button-timer" onclick="showTab('timer')" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5"/></svg>Workout</button>
+    <button id="tab-button-calendar" onclick="showTab('calendar')" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 2.5V6M16 2.5V6"/></svg>Calendar</button>
+  </nav>
 
   <div class="toast" id="toast">Workout logged</div>
 
@@ -432,6 +555,24 @@
     }
 
     // ========== TABS ==========
+    // Bottom tabs: 'timer' or 'calendar'. Each keeps its own scroll position.
+    let shownTab = 'timer';
+    const tabScroll = { timer: 0, calendar: 0 };
+
+    function showTab(name) {
+      if (name !== shownTab) tabScroll[shownTab] = scrollY;
+      const changed = name !== shownTab;
+      shownTab = name;
+      document.body.classList.toggle('show-calendar', name === 'calendar');
+      for (const tab of ['timer', 'calendar']) {
+        document.getElementById('tab-button-' + tab).setAttribute('aria-current', tab === name ? 'page' : 'false');
+      }
+      if (name === 'calendar') renderCalendarView();
+      history.replaceState(null, '', name === 'calendar' ? '#calendar' : location.pathname);
+      window.scrollTo({ top: changed ? tabScroll[name] : 0, behavior: 'instant' });
+    }
+
+    // The workout picker switches between the timer and the rehab list.
     function switchTab(name) {
       const isWorkout = name === 'workout';
       document.getElementById('tab-workout').style.display = isWorkout ? '' : 'none';
@@ -544,13 +685,6 @@
       roundRest = boundedNumber(value, 0, 1800, 0);
       renderRoundRest();
       updateTotalTime();
-    }
-
-    // Resolve the /log path correctly on both the deployed site (absolute) and file:// (relative to this file's folder)
-    function logHref() {
-      return location.protocol === 'file:'
-        ? location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '') + 'log/'
-        : '/workout-timer/log/';
     }
 
     let workoutActive = false;
@@ -1285,6 +1419,7 @@
       WorkoutStore.setItem(DEFAULT_WORKOUT_KEY, workout.name);
       showToast(`Default workout set to "${workout.name}"`);
       renderSavedWorkoutList();
+      showPickedWorkout();
     }
 
     function deleteSavedWorkout(idx) {
@@ -1576,7 +1711,7 @@
       overlay.className = 'completion-overlay';
       overlay.innerHTML = `
         <div class="completion-text">Workout Complete</div>
-        <div class="completion-subtext">Heading to your log…</div>
+        <div class="completion-subtext">Logged in your calendar</div>
       `;
       document.body.appendChild(overlay);
       requestAnimationFrame(() => overlay.classList.add('show'));
@@ -1601,9 +1736,13 @@
       launchConfetti();
       const overlay = showCompletionOverlay();
 
-      // Redirect to log after celebration
+      // Show the calendar after the celebration
       setTimeout(() => {
-        window.location.href = logHref();
+        overlay.remove();
+        document.getElementById('setup').classList.remove('hidden');
+        document.getElementById('timer').classList.remove('active');
+        tabScroll.calendar = 0;
+        showTab('calendar');
       }, 3000);
     }
 
@@ -1623,6 +1762,16 @@
     function showPickedWorkout() {
       const picker = document.getElementById('workout-picker');
       document.getElementById('workout-picker-name').textContent = picker.selectedOptions?.[0]?.textContent || loadedWorkoutName;
+      // Only a workout that is in the library, and is not the default yet, can become the default.
+      const standard = getDefaultWorkoutName() || BUILT_IN_WORKOUTS[0].name;
+      document.getElementById('set-default').hidden = ['rehab', 'current'].includes(picker.value) || loadedWorkoutName === standard;
+    }
+
+    function setCurrentAsDefault() {
+      WorkoutStore.setItem(DEFAULT_WORKOUT_KEY, loadedWorkoutName);
+      showToast(`Default workout set to "${loadedWorkoutName}"`);
+      renderSavedWorkoutList();
+      showPickedWorkout();
     }
 
     function selectWorkout(value) {
@@ -1650,7 +1799,10 @@
     renderSavedWorkoutList();
     renderRecentWorkouts();
     renderWorkoutPicker();
-    document.getElementById('log-link').href = logHref();
+  </script>
+  <script src="/workout-timer/calendar.js"></script>
+  <script>
+    if (location.hash === '#calendar') showTab('calendar');
   </script>
 </body>
 </html>
