@@ -33,11 +33,6 @@
     .quick-btn:hover { border-color: var(--accent); }
     .workout-update { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; font-size: .8rem; color: var(--muted); }
     .workout-update[hidden] { display: none; }
-    .recent-workouts { margin: 0 0 14px; }
-    .recent-workouts[hidden] { display: none; }
-    .recent-label { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
-    .recent-pills { display: flex; flex-wrap: wrap; }
-    .recent-pill { max-width: 100%; overflow-wrap: anywhere; text-align: left; padding: 8px 13px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--accent); font: 600 .8rem 'DM Sans', sans-serif; cursor: pointer; }
     .recent-pill:hover { border-color: var(--accent); background: var(--surface-raised); }
     .editor-wrap { margin-bottom: 10px; }
     .exercise-row { display: flex; align-items: stretch; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 12px; background: white; }
@@ -180,10 +175,13 @@
     .page-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
     .page-header h1 { font: 500 .95rem/1.3 'DM Sans', sans-serif; letter-spacing: -.02em; text-transform: none; }
     .page-header .log-link { display: inline-flex; align-items: center; padding: 6px 4px; background: none; border: 0; font-weight: 400; font-size: .8rem; }
-    .recent-workouts { margin-bottom: 24px; }
-    .recent-label { font-size: .8rem; text-transform: none; letter-spacing: 0; margin-bottom: 8px; }
-    .recent-pills { gap: 8px; }
-    .recent-pill { padding: 10px 16px; background: white; font-weight: 400; }
+    /* One line that scrolls sideways. */
+    .recent-workouts { display: flex; align-items: center; gap: 10px; margin: -10px 0 12px; }
+    .recent-workouts[hidden] { display: none; }
+    .recent-label { flex: none; color: var(--muted); font-size: .8rem; }
+    .recent-pills { display: flex; gap: 8px; min-width: 0; margin-right: -14px; padding-right: 14px; overflow-x: auto; scrollbar-width: none; }
+    .recent-pills::-webkit-scrollbar { display: none; }
+    .recent-pill { flex: none; padding: 0 12px; border: 1px solid var(--line); border-radius: 22px; background: white; color: var(--accent); font: 400 .8rem 'DM Sans', sans-serif; white-space: nowrap; cursor: pointer; }
     .workout-picker { padding: 18px 16px; margin-bottom: 22px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
     .workout-picker label { font-size: .8rem; margin-bottom: 7px; }
     .workout-picker .pick { color: var(--accent); font-size: 1.25rem; }
@@ -228,7 +226,7 @@
       <nav class="page-links" aria-label="Workout navigation"><a href="/workout-timer/log/" class="log-link" id="log-link">History</a><span class="account-access"></span></nav>
     </header>
       <div class="recent-workouts" id="recent-workouts" hidden>
-        <div class="recent-label">Recently completed</div>
+        <div class="recent-label">Recent</div>
         <div class="recent-pills" id="recent-pills" role="group" aria-label="Recently completed workouts"></div>
       </div>
     <main class="workout-main">
