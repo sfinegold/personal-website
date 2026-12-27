@@ -33,8 +33,6 @@ button:disabled { opacity: .35; cursor: default; transform: none; }
 #account-submit { width: 100%; background: var(--accent); color: white; border-color: var(--accent); }
 
 /* Accessible account controls on narrow screens and short landscape viewports. */
-.account-access button { color: var(--accent); background: white; border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; font: 500 .8rem 'DM Sans', sans-serif; cursor: pointer; }
-.account-access button[hidden] { display: none; }
 .account-dialog { max-height: calc(var(--visible-height, 100dvh) - 24px); overflow-y: auto; }
 html:has(dialog[open]) { overflow: hidden; }
 .account-dialog input:not([type=checkbox]) { font-size: 1rem; min-width: 0; }
