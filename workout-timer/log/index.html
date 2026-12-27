@@ -93,19 +93,18 @@
 
     /* One row for each workout; tap it for the details. */
     .log-entry { border-top: 1px solid var(--line); }
-    .log-entry summary { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; list-style: none; cursor: pointer; }
+    .log-entry summary { display: flex; align-items: center; gap: 10px; min-height: 44px; list-style: none; cursor: pointer; }
     .log-entry summary::-webkit-details-marker { display: none; }
-    .log-date { flex: none; width: 3.6rem; color: var(--muted); font-size: .85rem; }
-    .log-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
-    .log-time { flex: none; color: var(--muted); font-size: .85rem; }
-    .chevron { flex: none; width: 8px; height: 8px; margin: 0 4px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-    .log-entry[open] .chevron { transform: rotate(225deg); }
+    .log-date { flex: none; min-width: 3rem; color: var(--muted); font-size: .8rem; }
+    .log-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; font-weight: 600; }
+    .log-entry[open] .log-name { white-space: normal; }
+    .log-time { flex: none; color: var(--muted); font-size: .8rem; }
     .log-details { padding: 0 0 8px; color: var(--muted); font-size: .85rem; line-height: 1.6; overflow-wrap: anywhere; }
     .log-details li { display: flex; justify-content: space-between; gap: 12px; }
     .log-details li span:last-child { flex: none; }
     .delete-btn, .show-all { background: none; border: 0; font-size: .85rem; font-weight: 600; cursor: pointer; }
     .delete-btn { color: var(--danger); padding: 0 16px 0 0; }
-    .show-all { width: 100%; border-top: 1px solid var(--line); color: var(--accent); min-height: 52px; }
+    .show-all { width: 100%; border-top: 1px solid var(--line); color: var(--accent); }
 
     .empty-state {
       text-align: center;
@@ -323,8 +322,7 @@
           <summary>
             <span class="log-date">${formatDay(entry.date)}</span>
             <span class="log-name">${escapeHtml(workoutName(entry, work))}</span>
-            <span class="log-time">${entry.completed ? formatDuration(entry.totalDuration) : 'Stopped'}</span>
-            <i class="chevron" aria-hidden="true"></i>
+            <span class="log-time">${entry.completed ? Math.max(1, Math.round(entry.totalDuration / 60)) + 'm' : 'Stopped'}</span>
           </summary>
           <div class="log-details">
             <div>${time} · ${formatDuration(entry.totalDuration)}</div>
