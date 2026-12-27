@@ -89,6 +89,8 @@
       for (const [key, value] of Object.entries(mutations)) if (cache.pending[key] === value) delete cache.pending[key];
       persist();
       retry.hidden = true;
+      expired = false;
+      document.getElementById('account-signin').hidden = true;
       status('Synced'); changed();
     } catch (error) {
       status(error.status === 401 ? 'Session expired. Log in again.' : 'Not synced · saved on this device');
@@ -130,8 +132,6 @@
     bar.className = 'account-bar';
     bar.innerHTML = `<div class="account-info"><strong id="account-name"></strong><span id="account-status"></span></div><div class="account-actions"><button id="account-signin" type="button">Log in</button><button id="account-sync" type="button" hidden>Try again</button><button id="account-signout" type="button" hidden>Log out</button></div>`;
     (document.querySelector('.account-slot') || document.querySelector('.app')).prepend(bar);
-    const access = document.querySelector('.account-access');
-    if (access) access.append(document.getElementById('account-signin'), document.getElementById('account-signout'));
     const dialog = document.createElement('dialog'); dialog.className = 'account-dialog';
     dialog.innerHTML = `<form id="account-form"><div class="account-heading"><h2 id="account-title"></h2><button type="button" id="account-close" aria-label="Close login">×</button></div><div id="account-email-step"><label>Email<input type="email" name="email" required autocomplete="email" maxlength="120"></label><label class="account-import" id="account-import"><input type="checkbox" name="import"> Include workouts on this device</label></div><div id="account-code-step" hidden><p>Sent to <strong id="account-sent-to"></strong></p><input type="text" name="code" aria-label="6-digit code" required disabled inputmode="numeric" autocomplete="one-time-code" maxlength="7"></div><p id="account-error" role="alert"></p><button type="submit" id="account-submit"></button><button type="button" id="account-restart" hidden>Resend or change email</button></form>`;
     document.body.append(dialog);
