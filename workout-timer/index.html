@@ -91,7 +91,7 @@
     .btn:hover { transform: translateY(-1px); }
     .btn-add { background: transparent; border-style: dashed; color: var(--muted); width: 100%; margin: 4px 0 18px; }
     .btn-add:hover { color: var(--accent); border-color: var(--accent); }
-    .start-dock { position: fixed; bottom: calc(var(--tabs) + var(--home-bar)); left: 0; right: 0; z-index: 30; border-top: 1px solid var(--line); background: rgba(255, 255, 255, .96); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); padding: 8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); }
+    .start-dock { position: fixed; bottom: calc(var(--tabs) + var(--home-bar)); left: 0; right: 0; z-index: 30; border-top: 1px solid var(--line); background: rgba(255, 255, 255, .96); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); padding: 12px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)); }
     .start-dock-inner { display: flex; align-items: center; gap: 16px; max-width: 580px; margin: auto; }
     .total-time { flex: none; min-width: 80px; color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: 1px; }
     .total-time strong { display: block; margin-top: 3px; color: var(--text); font-family: 'Oswald', sans-serif; font-size: 1.65rem; font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; }
@@ -142,7 +142,7 @@
     .upcoming h3 { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 10px; }
     .upcoming-item { padding: 10px 0; font-size: .8rem; color: var(--muted); border-bottom: 1px solid var(--line); }
     .upcoming-item.current { color: var(--accent); }
-    .toast { display: none; position: fixed; bottom: calc(var(--tabs) + 84px + var(--home-bar)); left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); background: var(--accent); color: var(--ink); padding: 12px 18px; border-radius: 10px; font-size: .8rem; box-shadow: 0 4px 25px #0006; z-index: 100; }
+    .toast { display: none; position: fixed; bottom: calc(var(--tabs) + 92px + var(--home-bar)); left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); background: var(--accent); color: var(--ink); padding: 12px 18px; border-radius: 10px; font-size: .8rem; box-shadow: 0 4px 25px #0006; z-index: 100; }
     .toast.show { display: block; }
     .confetti-container { position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden; }
     .confetti { position: absolute; top: -20px; border-radius: 2px; animation: confettiFall linear forwards; }
@@ -229,10 +229,10 @@
 
     /* Bottom tabs. Both views stay in one page, so a running workout goes on in the Calendar tab. */
     /* The iPhone home bar needs only the lower part of its safe area, so the tabs may use the rest. */
-    :root { --tabs: 48px; --home-bar: max(0px, calc(env(safe-area-inset-bottom) - 16px)); }
-    html body { padding-bottom: calc(var(--tabs) + 90px + var(--home-bar)); }
+    :root { --tabs: 60px; --home-bar: max(0px, calc(env(safe-area-inset-bottom) - 24px)); }
+    html body { padding-bottom: calc(var(--tabs) + 98px + var(--home-bar)); }
     .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; display: flex; justify-content: center; padding-bottom: var(--home-bar); border-top: 1px solid var(--line); background: white; }
-    .tab-bar button { position: relative; flex: 1; max-width: 290px; height: var(--tabs); display: grid; place-content: center; justify-items: center; gap: 2px; border: 0; background: none; color: var(--muted); font-size: .7rem; font-weight: 500; cursor: pointer; }
+    .tab-bar button { position: relative; flex: 1; max-width: 290px; height: var(--tabs); display: grid; place-content: center; justify-items: center; gap: 4px; border: 0; background: none; color: var(--muted); font-size: .7rem; font-weight: 500; cursor: pointer; }
     .tab-bar button[aria-current=page] { color: var(--accent); font-weight: 600; }
     .tab-bar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
     /* A dot on the Calendar tab, where the account is, when a sync failed or the login expired. */
