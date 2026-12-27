@@ -2,7 +2,7 @@
 :root { color-scheme: light; --bg: #ffffff; --surface: #f7f9fd; --surface-raised: #edf3ff; --line: #d8e2f1; --text: #15243b; --muted: #566782; --accent: #0057ff; --ink: #ffffff; --rest: #335bc7; --danger: #c42b40; }
 html { font-size: 112.5%; -webkit-text-size-adjust: 100%; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; min-height: 100dvh; display: flex; justify-content: center; padding: 28px 20px calc(120px + env(safe-area-inset-bottom));  }
+body { font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; min-height: 100dvh; display: flex; justify-content: center; padding: calc(28px + env(safe-area-inset-top)) 20px calc(120px + env(safe-area-inset-bottom));  }
 button, input, a { -webkit-tap-highlight-color: transparent; }
 /* Comfortable tap size for every control. */
 button, select { font-family: inherit; }
@@ -10,7 +10,7 @@ button, select, .log-link, .back-link { min-height: 44px; touch-action: manipula
 button:disabled { opacity: .35; cursor: default; transform: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 ::selection { background: var(--accent); color: var(--ink); }
-@media (max-width: 480px) { body { padding: 20px 14px calc(120px + env(safe-area-inset-bottom)); } }
+@media (max-width: 480px) { body { padding: calc(20px + env(safe-area-inset-top)) 14px calc(120px + env(safe-area-inset-bottom)); } }
 
 /* Shared account controls. */
 .account-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 16px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
