@@ -310,6 +310,21 @@ test('new visitors start on the kettlebell circuit whatever the old rest setting
   assert.equal(run('queue.reduce((total, phase) => total + phase.duration, 0)'), 660);
 });
 
+test('exercise names come from all workouts, without capital-letter doubles', () => {
+  const { run } = timer();
+  run(`const w = (...names) => names.map(name => ({ name, work: 20, rest: 0, sets: 3 }));
+    exercises = [...w('Bicep Curls', ''), { name: 'Rest', kind: 'rest', work: 5 }];
+    WorkoutStore.setItem(SAVED_WORKOUTS_KEY, JSON.stringify([{ name: 'A', exercises: w('KB Goblet Squat Hold', 'bicep curls') }]));
+    WorkoutStore.setItem(DB_KEY, JSON.stringify([{ id: 1, exercises: w('Dead Bugs', 'Exercise') }]));
+    WorkoutStore.setItem('sam_saved_exercises', JSON.stringify(w('Only in the old list')));`);
+  const names = JSON.parse(run('JSON.stringify(exerciseNames())'));
+  assert.deepEqual(names.filter(name => /curls/i.test(name)), ['Bicep Curls']);
+  assert.ok(names.includes('Dead Bugs') && names.includes('KB Goblet Squat Hold') && names.includes('Swings'));
+  for (const name of ['Rest', 'Exercise', 'Only in the old list']) assert.ok(!names.includes(name), name);
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(matchingNames(' GOB '))`)), ['Goblet squats', 'KB Goblet Squat Hold']);
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(matchingNames('zzz'))`)), []);
+});
+
 test('a default the person picked still wins', () => {
   const { run } = timer();
   run(`WorkoutStore.setItem(SAVED_WORKOUTS_KEY, JSON.stringify([{ name: 'Mine', exercises: [{ name: 'Press', work: 30, rest: 15, sets: 4 }] }]));

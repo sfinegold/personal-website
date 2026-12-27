@@ -54,14 +54,22 @@
     .row-dialog h2 { margin-bottom: 14px; color: var(--muted); font-size: .85rem; font-weight: 500; }
     .exercise-fields { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 14px; }
     .exercise-fields label { color: var(--muted); font-size: .85rem; }
-    .pick[hidden], .exercise-fields label[hidden], .row-actions [hidden] { display: none; }
+    .name-field[hidden], .name-list[hidden], .exercise-fields label[hidden] { display: none; }
     .exercise-fields select { display: block; width: 100%; margin-top: 4px; }
     .row-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
     .row-actions .btn { min-height: 48px; background: white; color: var(--accent); }
     .row-actions .row-remove { color: var(--danger); }
-    .row-actions [hidden] + .row-remove { grid-column: 1 / -1; }
-    .row-actions .row-done { grid-column: 1 / -1; background: var(--accent); border-color: var(--accent); color: var(--ink); }
+    .row-actions .row-done { background: var(--accent); border-color: var(--accent); color: var(--ink); }
     @media (max-width: 480px) { .row-dialog { width: 100%; max-width: none; margin-bottom: 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; } }
+    .name-field { width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: white; color: var(--text); font: 600 1rem 'DM Sans', sans-serif; }
+    .name-field::placeholder { color: var(--muted); font-weight: 400; }
+    .name-field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .name-list { margin-top: 6px; overflow-y: auto; overscroll-behavior: contain; }
+    .name-list button { display: block; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text); font-size: .95rem; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+    /* While a name is typed, the pop-up moves to the top and shows only the names, clear of the keyboard. */
+    .row-dialog.naming { display: flex; flex-direction: column; margin-top: calc(var(--visible-top, 0px) + env(safe-area-inset-top) + 8px); margin-bottom: auto; max-height: calc(var(--visible-height, 100dvh) - env(safe-area-inset-top) - 16px); padding-bottom: 8px; overflow: hidden; border-radius: 18px; }
+    .row-dialog.naming > :not(.name-field, .name-list) { display: none; }
+    .row-dialog.naming .name-field { flex: none; }
     /* touch-action lets a finger on the handle drag the row; the rest of the row still scrolls. */
     .drag-handle { flex: none; width: 44px; display: grid; place-items: center; border: 0; background: transparent; color: #8693a7; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     .drag-handle:active { cursor: grabbing; }
@@ -80,7 +88,7 @@
     .btn:hover { transform: translateY(-1px); }
     .btn-add { background: transparent; border-style: dashed; color: var(--muted); width: 100%; margin: 4px 0 18px; }
     .btn-add:hover { color: var(--accent); border-color: var(--accent); }
-    .start-dock { position: fixed; bottom: calc(var(--tabs) + env(safe-area-inset-bottom)); left: 0; right: 0; z-index: 30; border-top: 1px solid var(--line); background: rgba(255, 255, 255, .96); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); padding: 8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); }
+    .start-dock { position: fixed; bottom: calc(var(--tabs) + var(--home-bar)); left: 0; right: 0; z-index: 30; border-top: 1px solid var(--line); background: rgba(255, 255, 255, .96); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); padding: 8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); }
     .start-dock-inner { display: flex; align-items: center; gap: 16px; max-width: 580px; margin: auto; }
     .total-time { flex: none; min-width: 80px; color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: 1px; }
     .total-time strong { display: block; margin-top: 3px; color: var(--text); font-family: 'Oswald', sans-serif; font-size: 1.65rem; font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; }
@@ -100,20 +108,20 @@
     .btn-next { background: var(--surface-raised); color: var(--accent); }
     .saved-section { border-top: 1px solid var(--line); padding: 10px 0; }
     .saved-toggle { display: flex; align-items: center; gap: 8px; background: transparent; border: 0; color: var(--text); font: 600 .8rem 'DM Sans', sans-serif; cursor: pointer; padding: 5px 0; width: 100%; }
-    .saved-list { display: none; margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; max-height: 60vh; overflow-y: auto; }
+    .saved-list { display: none; margin-top: 8px; }
     .saved-list.open { display: block; }
     .saved-actions { display: flex; gap: 8px; margin-top: 10px; }
     .saved-action-btn { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--muted); cursor: pointer; font: 500 .8rem 'DM Sans', sans-serif; padding: 10px 12px; }
     .saved-actions [hidden] { display: none; }
     .saved-action-btn.danger { color: var(--danger); }
-    .saved-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border-bottom: 1px solid var(--line); font-size: .83rem; cursor: pointer; }
-    .saved-item:last-child { border-bottom: 0; }
-    .saved-item:hover { background: var(--surface-raised); }
-    .workout-option { width: 100%; text-align: left; color: var(--text); background: transparent; border: 0; border-bottom: 1px solid var(--line); font-family: inherit; }
-    .saved-item-info { display: block; color: var(--muted); font-size: .8rem; margin-top: 4px; }
+    .saved-item { display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid var(--line); font-size: .9rem; cursor: pointer; }
+    @media (hover: hover) { .saved-item:hover { background: var(--surface-raised); } }
+    .saved-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .workout-option { width: 100%; padding: 0; text-align: left; color: var(--text); background: transparent; border-width: 1px 0 0; font-family: inherit; }
+    .saved-item-info { flex: none; color: var(--muted); font-size: .8rem; }
     .saved-item-actions { display: flex; align-items: center; gap: 6px; }
-    .saved-default-btn { border: 1px solid var(--line); border-radius: 6px; color: var(--muted); background: transparent; cursor: pointer; font-size: .8rem; padding: 5px 8px; }
-    .saved-default-btn.active { border-color: var(--accent); color: var(--accent); }
+    .saved-default-btn { border: 0; background: transparent; cursor: pointer; font-size: .8rem; padding: 0 4px; }
+    .saved-default-btn.active { color: var(--muted); }
     .saved-item-del { color: var(--muted); border: 0; background: transparent; min-width: 44px; font-size: 1.4rem; cursor: pointer; }
     .rest-hint { font-size: .8rem; color: var(--muted); margin-top: 10px; line-height: 1.6; }
     .timer-view { display: none; text-align: center; padding-top: 4px; }
@@ -131,7 +139,7 @@
     .upcoming h3 { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 10px; }
     .upcoming-item { padding: 10px 0; font-size: .8rem; color: var(--muted); border-bottom: 1px solid var(--line); }
     .upcoming-item.current { color: var(--accent); }
-    .toast { display: none; position: fixed; bottom: calc(var(--tabs) + 84px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); background: var(--accent); color: var(--ink); padding: 12px 18px; border-radius: 10px; font-size: .8rem; box-shadow: 0 4px 25px #0006; z-index: 100; }
+    .toast { display: none; position: fixed; bottom: calc(var(--tabs) + 84px + var(--home-bar)); left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); background: var(--accent); color: var(--ink); padding: 12px 18px; border-radius: 10px; font-size: .8rem; box-shadow: 0 4px 25px #0006; z-index: 100; }
     .toast.show { display: block; }
     .confetti-container { position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden; }
     .confetti { position: absolute; top: -20px; border-radius: 2px; animation: confettiFall linear forwards; }
@@ -160,13 +168,12 @@
     .dose { flex: none; max-width: 30%; color: var(--accent); font-size: .8rem; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; }
     .rehab-foot { color: var(--muted); font-size: .8rem; line-height: 1.6; text-align: center; }
     .btn-start, .btn-pause, .btn-go { background: white; color: var(--accent); }
-    .quick-btn, .log-link, .saved-action-btn, .saved-toggle, .saved-default-btn, .btn-restart, .btn-restart-round { color: var(--accent); }
+    .quick-btn, .log-link, .saved-action-btn, .saved-toggle, .saved-default-btn:not(.active), .btn-restart, .btn-restart-round { color: var(--accent); }
 
     @media (max-width: 480px) {
       .workout-update { flex-wrap: wrap; }
       .exercise-nav { flex-wrap: wrap; }
       .exercise-nav .btn { min-width: 130px; }
-      .saved-item { flex-wrap: wrap; }
     }
     /* Page hierarchy: recent shortcuts, selected workout, then supporting controls. */
     /* For screen readers only. */
@@ -218,10 +225,11 @@
     @media (max-width: 400px) { .account-slot .account-bar { flex-wrap: wrap; } }
 
     /* Bottom tabs. Both views stay in one page, so a running workout goes on in the Calendar tab. */
-    :root { --tabs: 54px; }
-    html body { padding-bottom: calc(var(--tabs) + 90px + env(safe-area-inset-bottom)); }
-    .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--line); background: white; }
-    .tab-bar button { position: relative; flex: 1; max-width: 290px; height: var(--tabs); display: grid; place-content: center; justify-items: center; gap: 3px; border: 0; background: none; color: var(--muted); font-size: .7rem; font-weight: 500; cursor: pointer; }
+    /* The iPhone home bar needs only the lower part of its safe area, so the tabs may use the rest. */
+    :root { --tabs: 48px; --home-bar: max(0px, calc(env(safe-area-inset-bottom) - 16px)); }
+    html body { padding-bottom: calc(var(--tabs) + 90px + var(--home-bar)); }
+    .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; display: flex; justify-content: center; padding-bottom: var(--home-bar); border-top: 1px solid var(--line); background: white; }
+    .tab-bar button { position: relative; flex: 1; max-width: 290px; height: var(--tabs); display: grid; place-content: center; justify-items: center; gap: 2px; border: 0; background: none; color: var(--muted); font-size: .7rem; font-weight: 500; cursor: pointer; }
     .tab-bar button[aria-current=page] { color: var(--accent); font-weight: 600; }
     .tab-bar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
     /* A dot on the Calendar tab, where the account is, when a sync failed or the login expired. */
@@ -372,12 +380,6 @@
           <button class="saved-action-btn" id="undo-delete" onclick="undoDeleteOthers()" hidden>Undo delete</button>
         </div>
       </div>
-      <div class="saved-section">
-        <button class="saved-toggle" onclick="toggleSavedList()">
-          <i class="chevron" id="saved-arrow" aria-hidden="true"></i> Saved exercises
-        </button>
-        <div class="saved-list" id="saved-list"></div>
-      </div>
       <div class="saved-section music-setting">
         <label class="music-toggle"><span>Keep my music playing</span><input type="checkbox" id="music-mode" role="switch" onchange="setMusicMode(this.checked)"></label>
         <p class="rest-hint" id="music-hint"></p>
@@ -484,16 +486,17 @@
     </section>
   </div>
 
-  <dialog class="row-dialog" id="row-dialog" aria-labelledby="row-title" onclick="if (event.target === this) this.close()" onclose="editingId = null">
+  <dialog class="row-dialog" id="row-dialog" aria-labelledby="row-title" onpointerdown="pressedOutside = isOutside(event)" onclick="if (pressedOutside && isOutside(event)) this.close()" onclose="editingId = null">
     <!-- Takes the first focus. A focused dropdown opens by itself on iPhone. -->
     <h2 id="row-title" tabindex="-1" autofocus></h2>
-    <div class="pick" id="row-name-pick"><span id="row-name-text"></span><i class="chevron" aria-hidden="true"></i><select id="row-name" aria-label="Exercise name" onchange="pickName(this.value)"></select></div>
+    <input class="field name-field" id="row-name" type="text" placeholder="Exercise name" aria-label="Exercise name" role="combobox" aria-expanded="false" aria-controls="name-list" aria-autocomplete="list" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="60" onfocus="startNaming()" oninput="suggestNames(this.value)" onkeydown="if (event.key === 'Enter') this.blur()" onblur="finishNaming()">
+    <!-- mousedown would move the focus out of the field before the tap counts. -->
+    <div class="name-list" id="name-list" role="listbox" aria-label="Exercises in your workouts" onmousedown="event.preventDefault()" onclick="takeName(event)" hidden></div>
     <div class="exercise-fields">
       <label><span id="row-work-label">Work</span><select class="field" id="row-work" onchange="editRow('work', this.value)"></select></label>
       <label id="row-sets-field">Sets<select class="field" id="row-sets" onchange="editRow('sets', this.value)"></select></label>
     </div>
     <div class="row-actions">
-      <button class="btn" id="row-save" onclick="saveExercise(editingIndex())">Save exercise</button>
       <button class="btn row-remove" onclick="removeExercise(editingId)">Remove</button>
       <button class="btn row-done" onclick="this.closest('dialog').close()">Done</button>
     </div>
@@ -1094,17 +1097,54 @@
       handles[Math.max(0, Math.min(handles.length - 1, index + step))]?.focus();
     }
 
-    // Names used before: in this workout, the library, saved exercises and the history.
+    // The exercise names in all workouts: this one, the library, the built-in ones and the logged ones.
+    // Names that differ only in capitals count as one; the first spelling wins.
     function exerciseNames() {
-      const lists = [exercises, ...BUILT_IN_WORKOUTS.map(w => w.exercises), getSavedExercises(),
-        ...getSavedWorkouts().map(w => w.exercises), ...getWorkoutLog().map(entry => entry.exercises)];
-      const names = lists.flatMap(list => (list || []).filter(ex => ex.kind !== 'rest').map(ex => ex.name)).filter(Boolean);
-      return [...new Set(names)].sort((a, b) => a.localeCompare(b));
+      const lists = [exercises, ...getSavedWorkouts().map(w => w.exercises), ...BUILT_IN_WORKOUTS.map(w => w.exercises),
+        ...getWorkoutLog().map(entry => entry.exercises)];
+      const names = new Map();
+      for (const ex of lists.flatMap(list => list || [])) {
+        const name = ex.kind === 'rest' ? '' : (ex.name || '').trim();
+        const key = name.toLowerCase();
+        if (name && name !== 'Exercise' && !names.has(key)) names.set(key, name);
+      }
+      return [...names.values()].sort((a, b) => a.localeCompare(b));
+    }
+
+    // Names that start with the text come first, then names with a word that starts with it, then the rest.
+    function matchingNames(text) {
+      const query = text.trim().toLowerCase();
+      if (!query) return exerciseNames();
+      const rank = name => {
+        const at = name.toLowerCase().indexOf(query);
+        return at < 0 ? 3 : at === 0 ? 0 : /[^a-z0-9]/i.test(name[at - 1]) ? 1 : 2;
+      };
+      return exerciseNames().filter(name => rank(name) < 3).sort((a, b) => rank(a) - rank(b));
     }
 
     // ========== ROW EDITOR ==========
     let editingId = null;
+    if (window.visualViewport) {
+      const followKeyboard = () => {
+        const { style } = document.getElementById('row-dialog');
+        style.setProperty('--visible-top', `${Math.max(0, visualViewport.offsetTop)}px`);
+        style.setProperty('--visible-height', `${visualViewport.height}px`);
+      };
+      followKeyboard();
+      visualViewport.addEventListener('resize', followKeyboard);
+      visualViewport.addEventListener('scroll', followKeyboard);
+    }
     const editingIndex = () => exercises.findIndex(ex => ex.id === editingId);
+
+    // A tap beside the pop-up closes it. The pop-up moves when the name field gets or loses
+    // the focus, so the tap must also start outside, and not while a name is typed.
+    let pressedOutside = false;
+    function isOutside(event) {
+      const dialog = document.getElementById('row-dialog');
+      const box = dialog.getBoundingClientRect();
+      return event.target === dialog && !dialog.classList.contains('naming')
+        && (event.clientY < box.top || event.clientY > box.bottom || event.clientX < box.left || event.clientX > box.right);
+    }
 
     function openRow(id) {
       editingId = id;
@@ -1118,23 +1158,55 @@
       const index = editingIndex(), ex = exercises[index];
       if (!ex) { document.getElementById('row-dialog').close(); return; }
       const isRest = ex.kind === 'rest';
-      const names = ['', ...exerciseNames()];
       document.getElementById('row-title').textContent = `${index + 1} of ${exercises.length}`;
-      document.getElementById('row-name-text').textContent = ex.name || 'Choose exercise';
-      const nameSelect = document.getElementById('row-name');
-      nameSelect.innerHTML = names.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name || 'Choose exercise')}</option>`).join('') + '<option value="new:">New name…</option>';
-      nameSelect.value = ex.name;
-      document.getElementById('row-name-pick').hidden = isRest;
+      const nameField = document.getElementById('row-name');
+      // A sync can draw this again while a name is typed.
+      if (document.activeElement !== nameField) nameField.value = ex.name;
+      nameField.hidden = isRest;
       document.getElementById('row-work-label').textContent = isRest ? 'Rest' : 'Work';
       document.getElementById('row-work').innerHTML = numberOptions(TIME_CHOICES, ex.work, timeLabel);
       document.getElementById('row-sets-field').hidden = isRest;
       document.getElementById('row-sets').innerHTML = numberOptions(SET_CHOICES, ex.sets);
-      document.getElementById('row-save').hidden = isRest;
     }
 
-    function pickName(value) {
+    function startNaming() {
+      document.getElementById('row-dialog').classList.add('naming');
+      document.getElementById('row-name').select();
+      suggestNames('');
+    }
+
+    function suggestNames(text) {
+      const names = matchingNames(text);
+      const list = document.getElementById('name-list');
+      list.innerHTML = names.map(name => `<button type="button" role="option" tabindex="-1">${escapeHtml(name)}</button>`).join('');
+      list.hidden = !names.length;
+      list.scrollTop = 0;
+      document.getElementById('row-name').setAttribute('aria-expanded', String(names.length > 0));
+    }
+
+    function takeName(event) {
+      const option = event.target.closest('button');
+      if (!option) return;
+      const field = document.getElementById('row-name');
+      field.value = option.textContent;
+      field.blur();
+    }
+
+    // Leaving the field keeps the name. An empty field keeps the old one.
+    function finishNaming() {
+      const field = document.getElementById('row-name');
+      document.getElementById('row-dialog').classList.remove('naming');
+      document.getElementById('name-list').hidden = true;
+      field.setAttribute('aria-expanded', 'false');
       const ex = exercises[editingIndex()];
-      ex.name = value === 'new:' ? prompt('Exercise name', ex.name)?.trim() || ex.name : value;
+      if (!ex) return;
+      const typed = field.value.trim();
+      if (typed && typed !== ex.name) {
+        const known = exerciseNames().find(name => name.toLowerCase() === typed.toLowerCase());
+        // Someone who only changes the capitals of this name wants the new spelling.
+        ex.name = known && known.toLowerCase() !== ex.name.toLowerCase() ? known : typed;
+      }
+      field.value = ex.name;
       renderExercises();
     }
 
@@ -1174,68 +1246,6 @@
       document.getElementById('increase-all').disabled = !exercises.some(ex => ex.sets < 99);
       document.getElementById('start-btn').disabled = exercises.length === 0;
       renderWorkoutUpdate();
-    }
-
-    // ========== SAVED EXERCISES (localStorage) ==========
-    const SAVED_EX_KEY = 'sam_saved_exercises';
-
-    function getSavedExercises() {
-      try { return JSON.parse(WorkoutStore.getItem(SAVED_EX_KEY)) || []; }
-      catch { return []; }
-    }
-
-    function saveExercise(idx) {
-      const { work, sets } = exercises[idx];
-      const name = exercises[idx].name || 'Exercise';
-      const saved = getSavedExercises();
-      if (saved.some(s => s.name === name)) {
-        showToast(`"${name}" already saved`);
-        return;
-      }
-      saved.push({ name, work, rest: 0, sets, kind: exercises[idx].kind });
-      WorkoutStore.setItem(SAVED_EX_KEY, JSON.stringify(saved));
-      showToast(`Saved "${name}"`);
-      renderSavedList();
-    }
-
-    function deleteSavedExercise(idx) {
-      const saved = getSavedExercises();
-      saved.splice(idx, 1);
-      WorkoutStore.setItem(SAVED_EX_KEY, JSON.stringify(saved));
-      renderSavedList();
-    }
-
-    function loadSavedExercise(idx) {
-      const saved = getSavedExercises();
-      const ex = saved[idx];
-      addExercise(ex.name, ex.work, ex.sets, ex.kind);
-      if (ex.rest > 0) addExercise('Rest', ex.rest, ex.sets, 'rest');
-    }
-
-    function toggleSavedList() {
-      const list = document.getElementById('saved-list');
-      const arrow = document.getElementById('saved-arrow');
-      list.classList.toggle('open');
-      arrow.classList.toggle('open', list.classList.contains('open'));
-      if (list.classList.contains('open')) renderSavedList();
-    }
-
-    function renderSavedList() {
-      const saved = getSavedExercises();
-      const list = document.getElementById('saved-list');
-      if (saved.length === 0) {
-        list.innerHTML = '<div class="saved-item">None yet. To save one, open its Edit menu.</div>';
-        return;
-      }
-      list.innerHTML = saved.map((s, i) => `
-        <div class="saved-item" onclick="loadSavedExercise(${i})">
-          <div>
-            <div>${escapeHtml(s.name)}</div>
-            <span class="saved-item-info">${rowSummary(s)}</span>
-          </div>
-          <button class="saved-item-del" aria-label="Delete ${escapeHtml(s.name)}" onclick="event.stopPropagation(); deleteSavedExercise(${i})">&times;</button>
-        </div>
-      `).join('');
     }
 
     // ========== SAVED WORKOUTS (localStorage) ==========
@@ -1480,19 +1490,13 @@
       const defaultWorkoutName = getDefaultWorkoutName();
       const builtIns = BUILT_IN_WORKOUTS.map((workout, i) => saved.some(w => w.name === workout.name) ? '' : `
         <button class="saved-item workout-option" onclick="loadWorkoutOption(${i})">
-          <span>${escapeHtml(workout.name)}
-            <span class="saved-item-info">9 exercises · 20s each · 3 rounds · 60s between rounds</span>
-          </span>
+          <span class="saved-name">${escapeHtml(workout.name)}</span>
         </button>
       `).join('');
       list.innerHTML = builtIns + saved.map((workout, i) => {
-        const totalSets = workout.exercises.filter(ex => ex.kind !== 'rest').reduce((sum, ex) => sum + ex.sets, 0);
         return `
           <div class="saved-item" onclick="loadSavedWorkout(${i})">
-            <div>
-              <div>${escapeHtml(workout.name)}</div>
-              <span class="saved-item-info">${workout.exercises.filter(ex => ex.kind !== 'rest').length} exercises · ${totalSets} total sets${defaultWorkoutName === workout.name ? ' · default' : ''}</span>
-            </div>
+            <span class="saved-name">${escapeHtml(workout.name)}</span>
             <div class="saved-item-actions">
               <button class="saved-default-btn ${defaultWorkoutName === workout.name ? 'active' : ''}" onclick="event.stopPropagation(); setDefaultWorkout(${i})">${defaultWorkoutName === workout.name ? 'Default' : 'Set default'}</button>
               <button class="saved-item-del" aria-label="Delete ${escapeHtml(workout.name)}" onclick="event.stopPropagation(); deleteSavedWorkout(${i})">&times;</button>
@@ -1782,7 +1786,7 @@
 
     window.addEventListener('workout-data-changed', event => {
       const wasClean = !loadedWorkoutSignature || currentWorkoutSignature() === loadedWorkoutSignature;
-      renderRecentWorkouts(); renderSavedWorkoutList(); renderSavedList(); renderWorkoutPicker(); initRehab();
+      renderRecentWorkouts(); renderSavedWorkoutList(); renderWorkoutPicker(); initRehab();
       if (!event.detail.switched && !workoutActive && wasClean) {
         loadedWorkoutSignature = currentWorkoutSignature(); renderWorkoutUpdate();
       }
