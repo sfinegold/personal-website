@@ -291,7 +291,10 @@ test('app.js wires keyboard A/Q rows and Play chords controls end-to-end', () =>
     return ev;
   };
 
-  // 1. Initial piano hints on A-row and Q-row keys
+  // 1. Initial idle state: no visible title text, subtle placeholder + octave range + piano hints
+  assert.strictEqual(byId.now.textContent, '—');
+  assert.ok(byId.now.classList.contains('empty'));
+  assert.strictEqual(byId.status.textContent, 'C4–B5');
   assert.strictEqual(byId.keys.children.length, 24);
   assert.strictEqual(byId.keys.children[0].textContent, 'A');
   assert.strictEqual(byId.keys.children[1].textContent, 'W');

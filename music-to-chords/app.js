@@ -55,14 +55,23 @@
     }
     paintKeys();
   }
-  function showChord(s, words, manual = false) {
-    const now = $('now'), key = result && result.key, id = s && s.root >= 0 ? chordName(s, key) : `:${words}`;
-    shownChord = s && s.root >= 0 ? s : null;
+  const idleLabel = () => `C${4 + octaveShift}–B${5 + octaveShift}`;
+  function showChord(s, words = '', manual = false) {
+    const now = $('now'), key = result && result.key, hasChord = !!(s && s.root >= 0);
+    const id = hasChord ? chordName(s, key) : `:${words}`;
+    shownChord = hasChord ? s : null;
     if (!manual) manualChord = null;
     if (id === drawn) { lightKeys(s, manual); return; }
     drawn = id;
-    paint($('stage'), s); lightKeys(s, manual); now.classList.toggle('words', id[0] === ':'); now.textContent = ''; now.classList.toggle('long', id.length > 5);
-    if (id[0] === ':') { now.textContent = words; return; }
+    paint($('stage'), s); lightKeys(s, manual);
+    const isEmpty = !hasChord && !words;
+    const isWords = !hasChord && !isEmpty && words.length > 2;
+    now.classList.toggle('empty', isEmpty);
+    now.classList.toggle('words', isWords);
+    now.classList.toggle('long', hasChord && id.length > 5);
+    now.textContent = '';
+    if (isEmpty) { now.textContent = '—'; return; }
+    if (!hasChord) { now.textContent = words; return; }
     const [head, bass] = id.split('/'), root = head.match(/^[A-G][♯♭]?/)[0], minor = head[root.length] === 'm' && !head.startsWith('maj', root.length);
     now.append(root + (minor ? 'm' : ''));
     const rest = head.slice(root.length + (minor ? 1 : 0));
@@ -83,7 +92,7 @@
     if (!midis.length) {
       manualChord = null; paintKeys();
       idleResetTimer = setTimeout(() => {
-        if (mode === 'idle' && !heldKeys.size) { lastIdleChord = null; showChord(null, 'Music to chords'); }
+        if (mode === 'idle' && !heldKeys.size) { lastIdleChord = null; showChord(null, ''); }
       }, 800);
       return;
     }
@@ -152,10 +161,12 @@
       const next = Math.max(-2, Math.min(2, octaveShift + (e.code === 'KeyX' ? 1 : -1)));
       if (next !== octaveShift) {
         octaveShift = next;
-        if (mode !== 'listening') {
-          $('status').textContent = `Octave C${4 + octaveShift}`;
+        if (mode === 'idle') {
+          $('status').textContent = idleLabel();
+        } else if (mode !== 'listening') {
+          $('status').textContent = idleLabel();
           if (statusTimer) clearTimeout(statusTimer);
-          statusTimer = setTimeout(() => { if (mode !== 'listening') $('status').textContent = ''; }, 1200);
+          statusTimer = setTimeout(() => { if (mode !== 'listening' && mode !== 'idle') $('status').textContent = ''; }, 1200);
         }
       }
     }
@@ -369,10 +380,11 @@
     $('listen').hidden = next === 'working'; $('meter').hidden = next !== 'listening';
     $('listenText').textContent = next === 'listening' ? 'Stop' : 'Listen';
     $('clear').hidden = next !== 'ready' && next !== 'listening'; $('openText').textContent = next === 'ready' ? 'Open' : 'Open song';
-    if (next !== 'listening') $('status').textContent = '';
+    if (next === 'idle') $('status').textContent = idleLabel();
+    else if (next !== 'listening') $('status').textContent = '';
     syncPlayButtons();
   }
-  function fail(message) { stopChords(false); result = null; drawList(); $('clock').textContent = ''; showChord(null, 'Music to chords'); $('note').textContent = message; $('note').hidden = false; setMode('idle'); }
+  function fail(message) { stopChords(false); result = null; drawList(); $('clock').textContent = ''; showChord(null, ''); $('note').textContent = message; $('note').hidden = false; setMode('idle'); }
   // ---- Clear ----
   let kept = null; // what the last Clear removed, until something new starts
   function forget() { if (kept && kept.src) URL.revokeObjectURL(kept.src); kept = null; $('cleared').hidden = true; }
@@ -387,7 +399,7 @@
     kept = { result, timing, title, src: audio.src, at: atTime, preferChords: wasChords };
     job += 1; audio.removeAttribute('src'); audio.load(); result = null; timing = {}; score = null; playPos = 0; preferChords = false;
     setMode('idle'); drawList();
-    $('clock').textContent = ''; $('note').hidden = true; $('cleared').hidden = false; showChord(null, 'Music to chords'); window.scrollTo(0, 0); $('undo').focus({ preventScroll: true });
+    $('clock').textContent = ''; $('note').hidden = true; $('cleared').hidden = false; showChord(null, ''); window.scrollTo(0, 0); $('undo').focus({ preventScroll: true });
   });
   $('undo').addEventListener('click', () => {
     if (!kept || mode !== 'idle') return;
@@ -509,5 +521,6 @@
   addEventListener('drop', (e) => { e.preventDefault(); openFile(e.dataTransfer.files[0]); });
 
   paintKeys();
+  showChord(null, '');
   setMode('idle');
 })();
