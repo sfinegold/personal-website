@@ -29,13 +29,18 @@
   .now.words{font-size:clamp(2.6rem,11vw,5rem);font-stretch:88%;white-space:normal;letter-spacing:-.025em;text-wrap:balance}
   .now sup{font-size:.48em;font-weight:600;letter-spacing:-.01em;align-self:flex-start;margin-top:.55em;line-height:1}
   .now sub{font-size:.42em;font-weight:500;align-self:flex-end;margin-bottom:.5em;line-height:1}
-  .keys{position:relative;display:flex;height:27%;min-height:84px;width:100%;max-width:720px;gap:2px}
-  .keys i{display:flex;align-items:flex-end;justify-content:center;font:600 .875rem/1 Archivo,Arial,sans-serif;font-style:normal;padding-bottom:9px;transition:background-color .12s}
+  .major .now,.minor .now{cursor:pointer}
+  .keys{position:relative;display:flex;height:27%;min-height:84px;width:100%;max-width:720px;gap:2px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+  .keys i{display:flex;align-items:flex-end;justify-content:center;font:600 .875rem/1 Archivo,Arial,sans-serif;font-style:normal;padding-bottom:9px;transition:background-color .12s,transform .06s,box-shadow .08s}
   .keys .w{flex:1;background:#fff;color:#fff;border-radius:4px 4px 0 0}
   .keys .b{position:absolute;top:0;height:58%;width:4.3%;background:var(--ink);color:var(--ink);border-radius:0 0 4px 4px;z-index:1;padding-bottom:7px;font-size:.75rem}
+  @media (pointer:fine){.keys .w.hint{color:rgba(23,22,43,.34)}.keys .b.hint{color:rgba(255,255,255,.45)}}
   .keys .on{background:var(--lit);color:#fff}
   .minor .keys .on{color:var(--ink)}
   .keys .b.on{box-shadow:0 0 0 2px #fff}
+  .keys .held{background:var(--lit);color:#fff;transform:translateY(2px);box-shadow:inset 0 0 0 2px var(--ink)}
+  .minor .keys .held{color:var(--ink);box-shadow:inset 0 0 0 2px #fff}
+  .keys .b.held{box-shadow:0 0 0 2px #fff,inset 0 0 0 1.5px var(--ink)}
 
   main{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:10px max(20px,env(safe-area-inset-right)) 20px max(20px,env(safe-area-inset-left))}
   .bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-bottom:10px;min-height:42px}
@@ -83,7 +88,7 @@
   .meter{width:44px;height:8px;border-radius:4px;background:#ffffff40;overflow:hidden}
   .meter b{display:block;height:100%;background:#fff;transform-origin:left;transform:scaleX(0)}
   .btn{white-space:nowrap}
-  @media (max-width:480px){.btn{padding:0 6px}.controls>div{gap:6px;flex-wrap:wrap}.btn{flex:1 0 auto;min-width:64px}}
+  @media (max-width:540px){.controls{padding-inline:max(12px,env(safe-area-inset-left))}.controls>div{gap:5px;flex-wrap:wrap}.btn{padding:0 6px;font-size:.9375rem;flex:1 1 auto;min-width:0}}
   @media (min-width:1100px){.stage{padding-left:calc(50vw - 530px);padding-right:calc(50vw - 530px)}}
   @media (max-height:520px){body:not(.reading) .stage{height:62dvh;min-height:200px}.keys{min-height:60px}}
   @media print{
@@ -102,7 +107,7 @@
 <section class="stage" id="stage">
   <div class="top"><span id="status" role="status"></span><span id="clock"></span></div>
   <h1 class="now words" id="now">Music to chords</h1>
-  <div class="keys" id="keys" aria-hidden="true"></div>
+  <div class="keys" id="keys" role="group" aria-label="Piano keyboard"></div>
 </section>
 
 <main>
@@ -127,6 +132,7 @@
 <div class="controls"><div>
   <button class="btn primary" id="listen"><span id="listenText">Listen</span><span class="meter" id="meter" hidden><b></b></span></button>
   <button class="btn" id="play" hidden>Play</button>
+  <button class="btn" id="playChords" hidden>Play chords</button>
   <button class="btn" id="tab" hidden>Browser tab</button>
   <label class="btn" id="open"><span id="openText">Open song</span><input type="file" id="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.flac,.ogg,.aac"></label>
   <button class="btn" id="clear" hidden>Clear</button>
@@ -136,6 +142,7 @@
 
 <script src="/music-to-chords/chords.js"></script>
 <script src="/music-to-chords/sheet.js"></script>
+<script src="/music-to-chords/piano.js"></script>
 <script src="/music-to-chords/app.js"></script>
 </body>
 </html>

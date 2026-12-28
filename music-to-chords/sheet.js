@@ -67,7 +67,7 @@ const Sheet = (function () {
           before = p.seg ? { note: notes[k], ctx, line: i } : null;
           const box = document.createElementNS('http://www.w3.org/2000/svg', 'rect'), right = k + 1 < starts.length ? starts[k + 1] : x + w;
           for (const [a, v] of [['x', starts[k]], ['y', 4], ['width', right - starts[k]], ['height', H - 10], ['rx', 4], ['stroke', 'none'], ['class', 'part']]) box.setAttribute(a, v);
-          svg.append(box); out.push({ box, start: p.start, end: p.end });
+          svg.append(box); out.push({ box, start: p.start, end: p.end, seg: p.seg });
         });
         x += w;
       });

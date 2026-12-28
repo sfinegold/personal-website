@@ -2,10 +2,16 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const { chordName, noteNames, spell, simplify, notate } = ChordDetector;
+  const { HINTS, keyForCode, identifyChord, eventsOf, createSynth } = Piano;
+  const synth = createSynth();
   const MAX_MINUTES = 15;
   const audio = $('audio');
   let worker, job = 0, mode = 'idle'; // idle | asking | listening | working | ready
   let result = null, shown = [], live = null, at = -1, drawn = '';
+  let chordOn = new Map(), shownChord = null, manualChord = null, lastIdleChord = null;
+  let octaveShift = 0, idleResetTimer = null, releaseHoldTimer = null, statusTimer = null;
+  let chordPlay = null, playPos = 0, preferChords = false;
+  const heldKeys = new Map(), downPointers = new Set();
 
   // ---- Colours, names and the keyboard ----
   const isMinor = (s) => ['m', 'm7', 'dim', 'm7b5'].includes(s.quality);
@@ -24,15 +30,38 @@
       keys.push(i); $('keys').append(i);
     }
   })();
-  function lightKeys(s) {
-    const on = new Map();
-    if (s && s.root >= 0) { const low = s.bass >= 0 ? s.bass : s.root; const names = spell(s, result.key); s.tones.forEach((t, i) => on.set(low + (t - low + 12) % 12, names[i])); }
-    keys.forEach((k, n) => { k.classList.toggle('on', on.has(n)); k.textContent = on.get(n) || ''; });
+  function paintKeys() {
+    const counts = new Map();
+    for (const h of heldKeys.values()) if (h.semi >= 0 && h.semi < 24) counts.set(h.semi, (counts.get(h.semi) || 0) + 1);
+    const key = result && result.key, names = noteNames(key), manualSpell = new Map();
+    if (manualChord && manualChord.root >= 0) {
+      const sp = spell(manualChord, key);
+      manualChord.tones.forEach((t, idx) => manualSpell.set(t, sp[idx]));
+    }
+    keys.forEach((k, n) => {
+      const isOn = chordOn.has(n), isHeld = counts.has(n);
+      k.classList.toggle('on', isOn);
+      k.classList.toggle('held', isHeld);
+      k.classList.toggle('hint', !isOn && !isHeld && !!HINTS[n]);
+      k.textContent = chordOn.get(n) || (isHeld ? (manualSpell.get(n % 12) || names[n % 12]) : HINTS[n] || '');
+    });
   }
-  function showChord(s, words) {
-    const now = $('now'), id = s && s.root >= 0 ? chordName(s, result.key) : `:${words}`;
-    if (id === drawn) return; drawn = id;
-    paint($('stage'), s); lightKeys(s); now.classList.toggle('words', id[0] === ':'); now.textContent = ''; now.classList.toggle('long', id.length > 5);
+  function lightKeys(s, manual = false) {
+    chordOn = new Map();
+    const key = result && result.key;
+    if (!manual && s && s.root >= 0) {
+      const low = s.bass >= 0 ? s.bass : s.root, names = spell(s, key);
+      s.tones.forEach((t, i) => chordOn.set(low + (t - low + 12) % 12, names[i]));
+    }
+    paintKeys();
+  }
+  function showChord(s, words, manual = false) {
+    const now = $('now'), key = result && result.key, id = s && s.root >= 0 ? chordName(s, key) : `:${words}`;
+    shownChord = s && s.root >= 0 ? s : null;
+    if (!manual) manualChord = null;
+    if (id === drawn) { lightKeys(s, manual); return; }
+    drawn = id;
+    paint($('stage'), s); lightKeys(s, manual); now.classList.toggle('words', id[0] === ':'); now.textContent = ''; now.classList.toggle('long', id.length > 5);
     if (id[0] === ':') { now.textContent = words; return; }
     const [head, bass] = id.split('/'), root = head.match(/^[A-G][♯♭]?/)[0], minor = head[root.length] === 'm' && !head.startsWith('maj', root.length);
     now.append(root + (minor ? 'm' : ''));
@@ -40,6 +69,123 @@
     if (rest) { const e = document.createElement('sup'); e.textContent = rest; now.append(e); }
     if (bass) { const e = document.createElement('sub'); e.textContent = `/${bass}`; now.append(e); }
   }
+  $('now').addEventListener('click', () => {
+    if (shownChord && shownChord.root >= 0 && audio.paused && !chordPlay) synth.playChord(shownChord, { duration: 1.1 });
+  });
+
+  // ---- Interactive piano (computer keyboard A/Q rows + mouse/touch) ----
+  function clearIdleTimers() {
+    if (idleResetTimer) { clearTimeout(idleResetTimer); idleResetTimer = null; }
+    if (releaseHoldTimer) { clearTimeout(releaseHoldTimer); releaseHoldTimer = null; }
+  }
+  function renderHeldNotes() {
+    const midis = [...heldKeys.values()].map((h) => h.midi);
+    if (!midis.length) {
+      manualChord = null; paintKeys();
+      idleResetTimer = setTimeout(() => {
+        if (mode === 'idle' && !heldKeys.size) { lastIdleChord = null; showChord(null, 'Music to chords'); }
+      }, 800);
+      return;
+    }
+    const names = noteNames(null), pcs = [...new Set([...midis].sort((a, b) => a - b).map((m) => ((m % 12) + 12) % 12))];
+    manualChord = null; lastIdleChord = null;
+    showChord(null, pcs.map((p) => names[p]).join(' · '), true);
+  }
+  function updateManualStage() {
+    paintKeys();
+    if (mode !== 'idle') return;
+    clearIdleTimers();
+    const midis = [...heldKeys.values()].map((h) => h.midi);
+    if (!midis.length) { renderHeldNotes(); return; }
+    const chord = identifyChord(midis);
+    if (chord) {
+      manualChord = chord; lastIdleChord = chord;
+      showChord(chord, '', true);
+      return;
+    }
+    if (lastIdleChord && midis.every((m) => lastIdleChord.tones.includes(((m % 12) + 12) % 12))) {
+      releaseHoldTimer = setTimeout(() => { if (mode === 'idle') renderHeldNotes(); }, 130);
+      return;
+    }
+    renderHeldNotes();
+  }
+  function pressTrigger(id, semi) {
+    if (heldKeys.has(id)) {
+      const prev = heldKeys.get(id);
+      if (prev.semi === semi) return;
+      prev.voice.stop(); heldKeys.delete(id);
+    }
+    const midi = 60 + octaveShift * 12 + semi;
+    const voice = synth.noteOn(midi);
+    heldKeys.set(id, { semi, midi, voice });
+    if ($('cleared') && !$('cleared').hidden && mode === 'idle') forget();
+    updateManualStage();
+  }
+  function releaseTrigger(id) {
+    const h = heldKeys.get(id);
+    if (!h) return;
+    heldKeys.delete(id);
+    h.voice.stop();
+    updateManualStage();
+  }
+  function releaseAllHeld() {
+    if (!heldKeys.size) return;
+    for (const h of heldKeys.values()) h.voice.stop();
+    heldKeys.clear(); downPointers.clear();
+    updateManualStage();
+  }
+  function isTextInput(el) {
+    if (!el) return false;
+    if (el.isContentEditable || el.tagName === 'TEXTAREA') return true;
+    return el.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'file', 'range'].includes(el.type);
+  }
+  addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || isTextInput(e.target)) return;
+    const mapped = keyForCode(e.code);
+    if (mapped) {
+      e.preventDefault();
+      if (e.repeat) return;
+      pressTrigger(`k:${e.code}`, mapped.semi);
+      return;
+    }
+    if (!e.repeat && (e.code === 'KeyZ' || e.code === 'KeyX')) {
+      const next = Math.max(-2, Math.min(2, octaveShift + (e.code === 'KeyX' ? 1 : -1)));
+      if (next !== octaveShift) {
+        octaveShift = next;
+        if (mode !== 'listening') {
+          $('status').textContent = `Octave C${4 + octaveShift}`;
+          if (statusTimer) clearTimeout(statusTimer);
+          statusTimer = setTimeout(() => { if (mode !== 'listening') $('status').textContent = ''; }, 1200);
+        }
+      }
+    }
+  });
+  addEventListener('keyup', (e) => { releaseTrigger(`k:${e.code}`); });
+  addEventListener('blur', releaseAllHeld);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAllHeld(); });
+
+  function semiAtPoint(x, y) {
+    const el = document.elementFromPoint(x, y), k = el && el.closest('#keys > i');
+    return k ? keys.indexOf(k) : -1;
+  }
+  $('keys').addEventListener('pointerdown', (e) => {
+    const k = e.target.closest('#keys > i'), semi = k ? keys.indexOf(k) : -1;
+    if (semi < 0) return;
+    e.preventDefault();
+    try { $('keys').setPointerCapture(e.pointerId); } catch (_) {}
+    downPointers.add(e.pointerId);
+    pressTrigger(`p:${e.pointerId}`, semi);
+  });
+  $('keys').addEventListener('pointermove', (e) => {
+    if (!downPointers.has(e.pointerId)) return;
+    const semi = semiAtPoint(e.clientX, e.clientY);
+    if (semi >= 0) pressTrigger(`p:${e.pointerId}`, semi);
+    else releaseTrigger(`p:${e.pointerId}`);
+  });
+  const endPointer = (e) => { downPointers.delete(e.pointerId); releaseTrigger(`p:${e.pointerId}`); };
+  $('keys').addEventListener('pointerup', endPointer);
+  $('keys').addEventListener('pointercancel', endPointer);
+  $('keys').addEventListener('lostpointercapture', endPointer);
 
   // ---- The chord list ----
   const time = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -60,6 +206,7 @@
     while (list.children.length > shown.length) list.lastChild.remove();
     $('bar').hidden = !shown.length;
     if (result && result.key) $('key').textContent = `${noteNames(result.key)[result.key.root]} ${result.key.mode}`;
+    syncPlayButtons();
     at = -1; drawSheet();
   }
 
@@ -70,7 +217,8 @@
     $('views').hidden = !ready; $('sheet').hidden = $('timing').hidden = $('print').hidden = !reading;
     $('chords').hidden = reading; $('copy').hidden = ready && reading; document.body.classList.toggle('reading', ready);
     $('showSheet').setAttribute('aria-pressed', view === 'sheet'); $('showList').setAttribute('aria-pressed', view !== 'sheet');
-    parts = []; if (!reading) return;
+    parts = [];
+    if (!reading) { if (chordPlay) startChords(currentTime()); return; }
     const mine = job;
     Sheet.load().then(() => {
       if (mine !== job || mode !== 'ready' || view !== 'sheet') return;
@@ -78,7 +226,8 @@
       $('speed').replaceChildren(...[.5, 2 / 3, 1, 1.5, 2].map((v) => new Option(`${Math.round(score.bpm * v / (timing.speed || 1))} bpm`, v, false, v === (timing.speed || 1))));
       $('meterSelect').value = score.meter;
       $('shift').replaceChildren(...Array.from({ length: score.meter }, (_, i) => new Option(i ? `Bars: +${i}` : 'Bars: auto', i, false, i === (timing.shift || 0))));
-      parts = Sheet.draw($('sheet'), score, result.key); at = -1; follow();
+      parts = Sheet.draw($('sheet'), score, result.key); at = -1;
+      if (chordPlay) startChords(currentTime()); else follow();
     }).catch(() => { view = 'list'; $('note').textContent = 'The sheet music did not load. Check the connection and try again.'; $('note').hidden = false; drawList(); });
   }
   const setView = (v) => { view = v; drawList(); drawn = ''; follow(); };
@@ -86,9 +235,14 @@
   $('speed').addEventListener('change', (e) => { timing = { ...timing, speed: Number(e.target.value), meter: score.meter, shift: 0 }; drawSheet(); });
   $('meterSelect').addEventListener('change', (e) => { timing = { ...timing, meter: Number(e.target.value), shift: 0 }; drawSheet(); });
   $('shift').addEventListener('change', (e) => { timing = { ...timing, meter: score.meter, shift: Number(e.target.value) }; drawSheet(); });
+  function jumpTo(start) {
+    const t = Math.max(0, start) + .02;
+    if (chordPlay || preferChords || !audio.src) { preferChords = true; startChords(t); }
+    else { audio.currentTime = t; playPos = t; audio.play(); follow(); }
+  }
   $('sheet').addEventListener('click', (e) => {
     const p = parts.find((x) => x.box === e.target); if (!p) return;
-    audio.currentTime = Math.max(0, p.start) + .02; audio.play(); follow();
+    jumpTo(p.start);
   });
   $('print').addEventListener('click', () => {
     if (!score) return; const paper = $('paper'), h = document.createElement('h2'), p = document.createElement('p'), music = document.createElement('div');
@@ -99,7 +253,7 @@
 
   $('chords').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || mode !== 'ready') return;
-    audio.currentTime = shown[[...$('chords').children].indexOf(b.parentNode)].start + .02; audio.play(); follow();
+    jumpTo(shown[[...$('chords').children].indexOf(b.parentNode)].start);
   });
   function mark(i) {
     if (i === at) return; const items = parts.length ? parts.map((p) => p.box) : $('chords').children;
@@ -107,34 +261,118 @@
     at = i; const li = items[i]; if (!li) return;
     li.classList.add('at');
     const box = li.getBoundingClientRect(), top = $('stage').getBoundingClientRect().bottom, bottom = document.querySelector('.controls').getBoundingClientRect().top;
-    if (mode === 'ready' && audio.paused) return;
+    if (mode === 'ready' && audio.paused && !chordPlay) return;
     if (box.bottom > bottom - 8 || box.top < Math.max(0, top)) li.scrollIntoView({ block: 'center' });
   }
 
-  // ---- Playback ----
+  // ---- Playback (recording and synthesized chords) ----
+  function currentTime() {
+    if (!audio.paused) return audio.currentTime;
+    if (chordPlay) return Math.min(result ? result.duration : chordPlay.endAt, Math.max(0, synth.currentTime() - chordPlay.t0));
+    return playPos;
+  }
+  function syncPlayButtons() {
+    const ready = mode === 'ready', hasAudio = ready && !!audio.src, hasChords = ready && shown.length > 0;
+    $('play').hidden = !hasAudio;
+    $('playChords').hidden = !hasChords;
+    $('play').textContent = !audio.paused ? 'Pause' : 'Play';
+    $('playChords').textContent = chordPlay ? 'Pause' : 'Play chords';
+    const chordsPrimary = hasChords && (!!chordPlay || (audio.paused && (preferChords || !hasAudio)));
+    $('play').classList.toggle('primary', hasAudio && !chordsPrimary);
+    $('playChords').classList.toggle('primary', chordsPrimary);
+    $('listen').classList.toggle('primary', !hasAudio && !hasChords);
+  }
+  function stopChords(atEnd = false) {
+    if (!chordPlay) return;
+    const cp = chordPlay; chordPlay = null;
+    if (cp.timer) clearInterval(cp.timer);
+    const pos = atEnd ? 0 : Math.min(cp.endAt, Math.max(0, synth.currentTime() - cp.t0));
+    playPos = pos;
+    if (!atEnd) cp.handles.forEach((h) => h.stop(undefined, true));
+    if (audio.src) { try { audio.currentTime = pos; } catch (_) {} }
+    syncPlayButtons();
+    if (atEnd && mode === 'ready' && shown.length) { drawn = ''; follow(); }
+  }
+  function tickChords() {
+    if (!chordPlay) return;
+    const cp = chordPlay, now = synth.currentTime(), pos = now - cp.t0;
+    while (cp.nextIdx < cp.events.length) {
+      const ev = cp.events[cp.nextIdx];
+      if (ev.start > pos + .14) break;
+      const when = Math.max(now, cp.t0 + ev.start);
+      const dur = Math.max(.08, cp.t0 + ev.end - when);
+      cp.handles.push(synth.playChord(ev.seg, { when, duration: dur }));
+      cp.nextIdx += 1;
+    }
+    const last = cp.events[cp.events.length - 1];
+    if (pos >= cp.endAt || (cp.nextIdx >= cp.events.length && (!last || pos >= last.end))) stopChords(true);
+  }
+  function startChords(fromArg) {
+    if (mode !== 'ready' || !shown.length) return;
+    const events = eventsOf(shown, score, view === 'sheet');
+    if (!events.length) return;
+    let from = fromArg !== undefined ? Math.max(0, fromArg) : !audio.paused ? audio.currentTime : playPos;
+    const endAt = Math.max(result ? result.duration : 0, events[events.length - 1].end);
+    if (!audio.paused) audio.pause();
+    if (chordPlay) {
+      if (chordPlay.timer) clearInterval(chordPlay.timer);
+      chordPlay.handles.forEach((h) => h.stop(undefined, true));
+      chordPlay = null;
+    }
+    if (from >= endAt - .06 || from >= events[events.length - 1].end - .04) from = 0;
+    if (from === 0 && events[0].start > .2) from = events[0].start;
+    let nextIdx = events.findIndex((ev) => ev.end > from + .02);
+    if (nextIdx < 0) { from = events[0].start; nextIdx = 0; }
+    const ctx = synth.ensure();
+    if (!ctx) return;
+    chordPlay = { t0: ctx.currentTime - from, endAt, events, nextIdx, handles: [], timer: null };
+    tickChords();
+    if (chordPlay) chordPlay.timer = setInterval(tickChords, 40);
+    syncPlayButtons();
+    follow();
+  }
+
   function follow() {
     if (mode !== 'ready' || !shown.length) return;
-    const t = audio.currentTime, i = shown.findIndex((s) => t < s.end), k = i < 0 ? shown.length - 1 : i;
-    if (parts.length) { const n = parts.findIndex((p) => t < p.end); mark(n < 0 ? parts.length - 1 : n); } else mark(k);
-    if (shown[k].root >= 0) showChord(shown[k]); $('clock').textContent = `${time(t)} / ${time(result.duration)}`;
-    if (!audio.paused) requestAnimationFrame(follow);
+    const t = currentTime(), i = shown.findIndex((s) => t < s.end), k = i < 0 ? shown.length - 1 : i;
+    let seg = shown[k];
+    if (parts.length) {
+      const n = parts.findIndex((p) => t < p.end), idx = n < 0 ? parts.length - 1 : n;
+      mark(idx);
+      if (parts[idx] && parts[idx].seg && parts[idx].seg.root >= 0) seg = parts[idx].seg;
+    } else mark(k);
+    if (seg && seg.root >= 0) showChord(seg);
+    $('clock').textContent = `${time(t)} / ${time(result.duration)}`;
+    if (!audio.paused || chordPlay) requestAnimationFrame(follow);
   }
-  $('play').addEventListener('click', () => { if (audio.paused) audio.play(); else audio.pause(); });
-  audio.addEventListener('play', () => { $('play').textContent = 'Pause'; follow(); });
-  audio.addEventListener('pause', () => { $('play').textContent = 'Play'; });
-  audio.addEventListener('seeked', follow);
+  $('play').addEventListener('click', () => {
+    preferChords = false;
+    if (chordPlay) { const t = currentTime(); stopChords(false); audio.currentTime = t; audio.play(); return; }
+    if (audio.paused) audio.play(); else audio.pause();
+    syncPlayButtons();
+  });
+  $('playChords').addEventListener('click', () => {
+    preferChords = true;
+    if (chordPlay) stopChords(false); else startChords();
+  });
+  audio.addEventListener('play', () => { if (chordPlay) stopChords(false); syncPlayButtons(); follow(); });
+  audio.addEventListener('pause', () => { playPos = audio.currentTime; syncPlayButtons(); });
+  audio.addEventListener('ended', () => { playPos = 0; syncPlayButtons(); });
+  audio.addEventListener('seeked', () => { if (!chordPlay) playPos = audio.currentTime; follow(); });
 
   // ---- Screen state ----
   function setMode(next) {
     mode = next; const busy = next === 'listening' || next === 'asking' || next === 'working';
-    $('open').hidden = busy; $('tab').hidden = busy || !canShareTab; $('play').hidden = next !== 'ready' || !audio.src;
+    clearIdleTimers();
+    if (next !== 'ready') stopChords(false);
+    $('open').hidden = busy; $('tab').hidden = busy || !canShareTab;
     $('listen').hidden = next === 'working'; $('meter').hidden = next !== 'listening';
-    $('listenText').textContent = next === 'listening' ? 'Stop' : 'Listen'; $('listen').classList.toggle('primary', next !== 'ready' || !audio.src); $('play').classList.toggle('primary', true);
-    $('play').textContent = audio.paused ? 'Play' : 'Pause';
+    $('listenText').textContent = next === 'listening' ? 'Stop' : 'Listen';
     $('clear').hidden = next !== 'ready' && next !== 'listening'; $('openText').textContent = next === 'ready' ? 'Open' : 'Open song';
     if (next !== 'listening') $('status').textContent = '';
+    syncPlayButtons();
   }
-  function fail(message) { result = null; drawList(); $('clock').textContent = ''; showChord(null, 'Music to chords'); $('note').textContent = message; $('note').hidden = false; setMode('idle'); }
+  function fail(message) { stopChords(false); result = null; drawList(); $('clock').textContent = ''; showChord(null, 'Music to chords'); $('note').textContent = message; $('note').hidden = false; setMode('idle'); }
   // ---- Clear ----
   let kept = null; // what the last Clear removed, until something new starts
   function forget() { if (kept && kept.src) URL.revokeObjectURL(kept.src); kept = null; $('cleared').hidden = true; }
@@ -144,21 +382,27 @@
       live.chunks = []; live.count = 0; live.peak = 0; begin(live.context.sampleRate); showChord(null, 'Listening'); return;
     }
     if (mode !== 'ready') return;
-    audio.pause(); kept = { result, timing, title, src: audio.src, at: audio.currentTime };
-    job += 1; audio.removeAttribute('src'); audio.load(); result = null; timing = {}; score = null; setMode('idle'); drawList();
+    const atTime = currentTime(), wasChords = preferChords;
+    stopChords(false); audio.pause();
+    kept = { result, timing, title, src: audio.src, at: atTime, preferChords: wasChords };
+    job += 1; audio.removeAttribute('src'); audio.load(); result = null; timing = {}; score = null; playPos = 0; preferChords = false;
+    setMode('idle'); drawList();
     $('clock').textContent = ''; $('note').hidden = true; $('cleared').hidden = false; showChord(null, 'Music to chords'); window.scrollTo(0, 0); $('undo').focus({ preventScroll: true });
   });
   $('undo').addEventListener('click', () => {
     if (!kept || mode !== 'idle') return;
     const k = kept; kept = null; $('cleared').hidden = true; ({ result, timing, title } = k);
-    if (k.src) { audio.src = k.src; audio.currentTime = k.at; }
+    playPos = k.at || 0; preferChords = !!k.preferChords;
+    if (k.src) { audio.src = k.src; audio.currentTime = playPos; }
     setMode('ready'); drawList(); $('note').textContent = SUGGESTED; $('note').hidden = !result.solo; follow();
   });
 
   const SUGGESTED = 'Only a melody was found, so these chords are suggestions.';
   function begin(sampleRate) {
-    forget();
-    job += 1; result = null; timing = {}; score = null; title = `Recording, ${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}`; audio.pause(); if (audio.src) { URL.revokeObjectURL(audio.src); audio.removeAttribute('src'); }
+    forget(); stopChords(false);
+    job += 1; result = null; timing = {}; score = null; playPos = 0; preferChords = false;
+    title = `Recording, ${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}`;
+    audio.pause(); if (audio.src) { URL.revokeObjectURL(audio.src); audio.removeAttribute('src'); }
     drawList(); $('note').hidden = true; $('clock').textContent = '';
     if (!worker) { worker = new Worker('/music-to-chords/worker.js'); worker.onmessage = onResult; worker.onerror = () => { worker = null; stopInput(); fail('Something went wrong. Reload the page and try again.'); }; }
     worker.postMessage({ type: 'start', job, sampleRate });
@@ -172,7 +416,7 @@
       if (last && last.root >= 0) showChord($('simple').checked ? shown[shown.length - 1] : last); else showChord(null, 'Listening');
       mark(shown.length - 1); return;
     }
-    result = data.result; setMode('ready'); drawList();
+    result = data.result; playPos = 0; preferChords = !audio.src; setMode('ready'); drawList();
     if (!shown.length) { fail('No chords found. Try louder music, or move closer to the speaker.'); return; }
     $('note').textContent = SUGGESTED; $('note').hidden = !result.solo;
     showChord(shown[0]); if (view !== 'sheet') mark(0); $('clock').textContent = `0:00 / ${time(result.duration)}`; window.scrollTo(0, 0);
@@ -194,6 +438,7 @@
   }
   async function listen(source) {
     if (mode === 'asking') return;
+    stopChords(false);
     // Made inside the tap, because iPhone starts sound only then.
     const context = new (window.AudioContext || window.webkitAudioContext)(); let stream;
     audio.pause(); setMode('asking');
@@ -263,5 +508,6 @@
   addEventListener('dragover', (e) => e.preventDefault());
   addEventListener('drop', (e) => { e.preventDefault(); openFile(e.dataTransfer.files[0]); });
 
+  paintKeys();
   setMode('idle');
 })();
