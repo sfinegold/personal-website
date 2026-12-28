@@ -1,7 +1,7 @@
 // node --test music-to-chords/test/piano.test.cjs
 const test = require('node:test');
 const assert = require('node:assert');
-const { KEY_MAP, HINTS, keyForCode, identifyChord, voiceChord, eventsOf, createSynth } = require('../piano.js');
+const { KEY_MAP, HINTS, keyForCode, identifyChord, voiceChord, eventsOf, noteEventsOf, createSynth } = require('../piano.js');
 const { chordName, analyze, notate } = require('../chords.js');
 const { SONGS, render } = require('./songs.cjs');
 
@@ -87,6 +87,10 @@ test('eventsOf builds playback timeline from chord list and merges tied bars in 
   const realEvents = eventsOf(res.segments, realScore, true);
   assert.ok(realEvents.length > 0);
   for (let i = 1; i < realEvents.length; i += 1) assert.ok(realEvents[i].start >= realEvents[i - 1].start);
+
+  const noteEvents = noteEventsOf(res.notes, realScore, true);
+  assert.ok(noteEvents.length > 0);
+  for (let i = 1; i < noteEvents.length; i += 1) assert.ok(noteEvents[i].start >= noteEvents[i - 1].start);
 });
 
 test('createSynth schedules and stops notes and chords cleanly', () => {
@@ -165,6 +169,7 @@ test('app.js wires keyboard A/Q rows and Play chords controls end-to-end', () =>
       currentTime: 0,
       paused: true,
       parentNode: null,
+      dataset: {},
       style: { setProperty(k, v) { this[k] = v; } },
       classList: cl,
       get className() { return cl.value; },
@@ -209,16 +214,18 @@ test('app.js wires keyboard A/Q rows and Play chords controls end-to-end', () =>
   const byId = {};
   for (const [id, tag] of [
     ['stage', 'section'], ['status', 'span'], ['clock', 'span'], ['now', 'h1'], ['keys', 'div'],
-    ['bar', 'div'], ['key', 'span'], ['views', 'span'], ['showSheet', 'button'], ['showList', 'button'],
+    ['bar', 'div'], ['key', 'span'], ['views', 'span'], ['showSheet', 'button'], ['showList', 'button'], ['showNotes', 'button'],
     ['timing', 'span'], ['speed', 'select'], ['meterSelect', 'select'], ['shift', 'select'],
-    ['simple', 'input'], ['copy', 'button'], ['print', 'button'], ['note', 'p'],
-    ['cleared', 'div'], ['undo', 'button'], ['chords', 'ol'], ['sheet', 'div'],
+    ['melodyWrap', 'label'], ['showMelody', 'input'], ['simple', 'input'], ['copy', 'button'], ['print', 'button'], ['note', 'p'],
+    ['cleared', 'div'], ['undo', 'button'], ['chords', 'ol'], ['notes', 'ol'], ['sheet', 'div'],
     ['listen', 'button'], ['listenText', 'span'], ['meter', 'span'], ['play', 'button'],
     ['playChords', 'button'], ['tab', 'button'], ['open', 'label'], ['openText', 'span'],
     ['file', 'input'], ['clear', 'button'], ['paper', 'div'], ['audio', 'audio'],
   ]) byId[id] = makeEl(tag, id);
   byId.meter.append(makeEl('b'));
   byId.simple.type = 'checkbox';
+  byId.showMelody.type = 'checkbox';
+  byId.showMelody.checked = true;
   byId.file.type = 'file';
   const controlsEl = makeEl('div');
 
@@ -347,20 +354,30 @@ test('app.js wires keyboard A/Q rows and Play chords controls end-to-end', () =>
             { start: 0, end: 2, root: 0, quality: '', bass: 0, tones: [0, 4, 7] },
             { start: 2, end: 4, root: 7, quality: '', bass: 7, tones: [7, 11, 2] },
           ],
+          notes: [
+            { start: 0, end: 1, midi: 76, name: 'E', octave: 5, label: 'E5' },
+            { start: 1, end: 2, midi: 79, name: 'G', octave: 5, label: 'G5' },
+            { start: 2, end: 4, midi: 74, name: 'D', octave: 5, label: 'D5' },
+          ],
         },
       },
     });
     assert.strictEqual(byId.playChords.hidden, false);
-    assert.strictEqual(byId.playChords.textContent, 'Play chords');
+    assert.strictEqual(byId.playChords.textContent, 'Play score');
+    assert.strictEqual(byId.notes.children.length, 2); // grouped under C and G
 
     const beforeNotes = noteLog.length;
     byId.playChords.dispatch('click');
     assert.strictEqual(byId.playChords.textContent, 'Pause');
-    assert.ok(noteLog.length > beforeNotes, 'Play chords should trigger synthesized chord notes');
+    assert.ok(noteLog.length > beforeNotes, 'Play score should trigger synthesized notes and chords');
 
-    // Pause chord playback
+    // Pause playback, switch to Chords tab -> Play chords, switch to Notes tab -> Play notes
     byId.playChords.dispatch('click');
+    assert.strictEqual(byId.playChords.textContent, 'Play score');
+    byId.showList.dispatch('click');
     assert.strictEqual(byId.playChords.textContent, 'Play chords');
+    byId.showNotes.dispatch('click');
+    assert.strictEqual(byId.playChords.textContent, 'Play notes');
 
     // Clear cancels idle/playback timers cleanly
     byId.clear.dispatch('click');

@@ -11,6 +11,7 @@
   'use strict';
 
   const SIZE = 8192, HOP = 2048;          // long window: separates neighbouring notes
+  const NOTE_SIZE = 4096, NOTE_HOP = 1024; // medium window: tracks fast melody notes
   const FLUX_SIZE = 1024, FLUX_HOP = 512; // short window: finds beats
   const LOW = 28, HIGH = 96, NOTES = HIGH - LOW + 1;
   const PER_NOTE = 3, BINS = (HIGH - LOW + 12) * PER_NOTE;
@@ -58,12 +59,12 @@
   }
 
   // Triangular filters that turn FFT bins into thirds of a semitone.
-  function makeFilters(sr) {
-    const hz = sr / SIZE, filters = [];
+  function makeFilters(sr, size = SIZE) {
+    const hz = sr / size, filters = [];
     for (let b = 0; b < BINS; b += 1) {
       const note = LOW - 1 + b / PER_NOTE;
       const f = 440 * 2 ** ((note - 69) / 12) / hz, width = Math.max(1, f * (2 ** (1 / 36) - 1));
-      const from = Math.max(1, Math.ceil(f - width)), to = Math.min(SIZE / 2 - 1, Math.floor(f + width)), w = [];
+      const from = Math.max(1, Math.ceil(f - width)), to = Math.min(size / 2 - 1, Math.floor(f + width)), w = [];
       for (let k = from; k <= to; k += 1) w.push(1 - Math.abs(k - f) / width);
       filters.push({ from, w });
     }
@@ -91,14 +92,14 @@
   }
 
   // What each note looks like after the same filters, with overtones.
-  function makeTemplates(sr, filters, cents) {
-    const hz = sr / SIZE, templates = [], mag = new Float32Array(SIZE / 2), raw = new Float32Array(BINS);
+  function makeTemplates(sr, filters, cents, size = SIZE) {
+    const hz = sr / size, templates = [], mag = new Float32Array(size / 2), raw = new Float32Array(BINS);
     for (let n = 0; n < NOTES; n += 1) {
       mag.fill(0);
       const f0 = 440 * 2 ** ((LOW + n + cents / 100 - 69) / 12) / hz;
       for (let h = 1; h <= 10; h += 1) {
         const f = f0 * h, a = .72 ** (h - 1);
-        for (let k = Math.max(1, Math.ceil(f - 2)); k <= f + 2 && k < SIZE / 2; k += 1) {
+        for (let k = Math.max(1, Math.ceil(f - 2)); k <= f + 2 && k < size / 2; k += 1) {
           const d = Math.abs(k - f);
           mag[k] += a * (d < 1e-6 ? 1 : Math.abs(d - 1) < 1e-6 ? .5 : Math.abs(Math.sin(Math.PI * d) / (Math.PI * d * (1 - d * d))));
         }
@@ -147,7 +148,9 @@
       for (let i = 0; i < taps; i += 1) this.fir[i] /= sum;
       this.tail = new Float32Array(0); this.audio = new Float32Array(1 << 18); this.length = 0;
       this.filters = makeFilters(this.sr); this.fft = makeFFT(SIZE); this.fluxFFT = makeFFT(FLUX_SIZE);
+      this.noteFilters = makeFilters(this.sr, NOTE_SIZE); this.noteFFT = makeFFT(NOTE_SIZE);
       this.spectra = []; this.levels = []; this.flux = []; this.last = null; this.tuneRe = 0; this.tuneIm = 0;
+      this.noteSpectra = []; this.noteLevels = []; this.noteSets = {}; this.noteActive = []; this.noteCents = null;
       this.sets = {}; this.active = []; this.steady = []; this.cents = null;
     }
 
@@ -166,11 +169,15 @@
       this.audio.set(x, this.length); this.length += x.length;
       // Frame i is centred on i * HOP.
       while (this.spectra.length * HOP + SIZE / 2 <= this.length) this.frame(this.spectra.length * HOP - SIZE / 2);
+      while (this.noteSpectra.length * NOTE_HOP + NOTE_SIZE / 2 <= this.length) this.noteFrame(this.noteSpectra.length * NOTE_HOP - NOTE_SIZE / 2);
       while (this.flux.length * FLUX_HOP + FLUX_SIZE <= this.length) this.beatFrame(this.flux.length * FLUX_HOP);
     }
 
     // No more sound will come: also use the last half window.
-    end() { while (this.spectra.length * HOP < this.length) this.frame(this.spectra.length * HOP - SIZE / 2); }
+    end() {
+      while (this.spectra.length * HOP < this.length) this.frame(this.spectra.length * HOP - SIZE / 2);
+      while (this.noteSpectra.length * NOTE_HOP < this.length) this.noteFrame(this.noteSpectra.length * NOTE_HOP - NOTE_SIZE / 2);
+    }
 
     frame(from) {
       const mag = this.fft(this.audio, from), raw = new Float32Array(BINS);
@@ -189,6 +196,185 @@
       const mag = this.fluxFFT(this.audio, from), now = new Float32Array(mag.length); let s = 0;
       for (let i = 0; i < mag.length; i += 1) { now[i] = Math.log1p(1000 * mag[i]); if (this.last) s += Math.max(0, now[i] - this.last[i]); }
       this.last = now; this.flux.push(s);
+    }
+
+    noteFrame(from) {
+      const mag = this.noteFFT(this.audio, from), raw = new Float32Array(BINS);
+      applyFilters(this.noteFilters, mag, raw);
+      let top = 0; for (let b = 0; b < BINS; b += 1) top = Math.max(top, raw[b]);
+      this.noteLevels.push(top);
+      const w = new Float32Array(BINS); whiten(raw, w); this.noteSpectra.push(w);
+    }
+
+    fineNotes() {
+      const cents = this.tuning();
+      if (this.noteCents === null || Math.abs(cents - this.noteCents) >= 10) { this.noteCents = cents; this.noteActive = []; }
+      const { templates, gram } = this.noteSets[this.noteCents] || (this.noteSets[this.noteCents] = makeTemplates(this.sr, this.noteFilters, this.noteCents, NOTE_SIZE));
+      this.noteActive.length = Math.max(0, Math.min(this.noteActive.length, this.noteSpectra.length - 1));
+      if (this.noteFitted !== undefined) this.noteActive.length = Math.min(this.noteActive.length, Math.max(0, this.noteFitted - 1));
+      const s = new Float32Array(BINS), b = new Float32Array(NOTES), S = this.noteSpectra.length;
+      for (let t = this.noteActive.length; t < S; t += 1) {
+        const prev = this.noteSpectra[t > 0 ? t - 1 : 0], cur = this.noteSpectra[t], next = this.noteSpectra[t + 1 < S ? t + 1 : S - 1];
+        for (let k = 0; k < BINS; k += 1) {
+          const x = prev[k], y = cur[k], z = next[k];
+          s[k] = x < y ? (y < z ? y : x < z ? z : x) : (x < z ? x : y < z ? z : y);
+        }
+        for (let n = 0; n < NOTES; n += 1) { let v = 0; const e = templates[n]; for (let k = 0; k < BINS; k += 1) v += e[k] * s[k]; b[n] = v; }
+        const x = new Float32Array(NOTES); if (t) x.set(this.noteActive[t - 1]);
+        for (let it = 0; it < 20; it += 1) for (let n = 0; n < NOTES; n += 1) {
+          let v = b[n]; const row = n * NOTES; for (let j = 0; j < NOTES; j += 1) v -= gram[row + j] * x[j];
+          x[n] = Math.max(0, x[n] + v - .02);
+        }
+        this.noteActive.push(x);
+      }
+      this.noteFitted = S;
+      return this.noteActive;
+    }
+
+    transcribeNotes(segments, key, solo, onsets, beats) {
+      const active = this.fineNotes(), T = active.length, dt = NOTE_HOP / this.sr, dur = this.length / this.sr;
+      if (T < 2 || !key) return [];
+      const sorted = Array.from(this.noteLevels).sort((a, b) => a - b), loud = sorted[Math.floor(T * .9)] || 0;
+      if (loud < .0004) return [];
+      const REST = NOTES, N = NOTES + 1, scale = SCALE[key.mode];
+      const back = new Uint8Array(T * N);
+      let score = new Float64Array(N), next = new Float64Array(N);
+      score.fill(-1e6); score[REST] = 0;
+      const sal = new Float32Array(NOTES), L = new Float64Array(NOTES), R = new Float64Array(NOTES);
+      const argL = new Uint8Array(NOTES), argR = new Uint8Array(NOTES);
+      const fluxRate = this.sr / FLUX_HOP;
+      const beatFrames = new Uint8Array(T);
+      if (beats && beats.times) {
+        for (const bt of beats.times) {
+          const i0 = Math.round(bt / dt); if (i0 >= 0 && i0 < T) beatFrames[i0] = 1;
+          const iHalf = Math.round((bt + beats.period * .5) / dt); if (iHalf >= 0 && iHalf < T) beatFrames[iHalf] = 1;
+        }
+      }
+      let segIdx = 0;
+      for (let t = 0; t < T; t += 1) {
+        const sec = t * dt;
+        while (segIdx + 1 < segments.length && segments[segIdx].end < sec) segIdx += 1;
+        const seg = segments[segIdx], hasSeg = !!(seg && seg.root >= 0);
+        const a = active[t], prevA = t > 0 ? active[t - 1] : a;
+        let topRaw = 0;
+        for (let n = 0; n < NOTES; n += 1) if (a[n] > topRaw) topRaw = a[n];
+        const fi = Math.round(sec * fluxRate);
+        const onVal = onsets ? Math.max(onsets[fi - 1] || 0, onsets[fi] || 0, onsets[fi + 1] || 0) : 0;
+
+        // Check steady ratio from neighbouring chord frames to ignore broadband noise/hiss.
+        const cf = Math.min(this.steady.length - 1, Math.max(0, Math.round(t * NOTE_HOP / HOP)));
+        let stSum = 0, stN = 0;
+        for (let k = Math.max(0, cf - 2); k <= Math.min(this.steady.length - 1, cf + 2); k += 1) { stSum += this.steady[k]; stN += 1; }
+        const isOn = this.noteLevels[t] > loud * .055 && topRaw > .025 && (stN ? stSum / stN > .68 : true);
+
+        let topSal = 0;
+        if (isOn) {
+          for (let n = 0; n < NOTES; n += 1) {
+            const raw = a[n];
+            if (raw < .06 * topRaw) { sal[n] = 0; continue; }
+            const m = LOW + n;
+            if (!solo && m > 88) { sal[n] = 0; continue; }
+            let w = Math.sqrt(raw) * Math.min(1, Math.max(.15, (93 - m) / 10));
+            if (!solo) {
+              w *= m < 53 ? .05 : m < 65 ? .18 + .82 * ((m - 53) / 12) : 1 + .012 * Math.min(16, m - 65);
+              if (raw > prevA[n] * 1.3 + .01) w *= 1.12;
+              if (hasSeg && m < 67 && seg.tones.includes(m % 12)) w *= .72;
+            }
+            if (n >= 12 && a[n - 12] > raw * 1.3) w *= .52;
+            if (n >= 19 && a[n - 19] > raw * 1.45) w *= .65;
+            sal[n] = w;
+            if (w > topSal) topSal = w;
+          }
+        } else sal.fill(0);
+
+        const voiced = isOn && topSal > 0;
+        if (voiced) {
+          for (let n = 0; n < NOTES; n += 1) {
+            if (sal[n] > 0) {
+              const p = (LOW + n) % 12;
+              sal[n] = sal[n] / topSal
+                + (scale.includes((p - key.root + 12) % 12) ? .04 : 0)
+                + (hasSeg && seg.tones.includes(p) ? .025 : 0);
+            }
+          }
+        }
+
+        const slope = solo ? .012 : .024;
+        const baseChange = (solo ? (onVal > .75 ? .24 : .46) : (onVal > .85 ? .44 : .78)) * (beatFrames[t] ? .85 : 1);
+        let bestNote = 0;
+        for (let n = 1; n < NOTES; n += 1) if (score[n] > score[bestNote]) bestNote = n;
+        L[0] = -1e9; argL[0] = 0;
+        for (let n = 1; n < NOTES; n += 1) {
+          if (score[n - 1] >= L[n - 1]) { L[n] = score[n - 1] - slope; argL[n] = n - 1; }
+          else { L[n] = L[n - 1] - slope; argL[n] = argL[n - 1]; }
+        }
+        R[NOTES - 1] = -1e9; argR[NOTES - 1] = NOTES - 1;
+        for (let n = NOTES - 2; n >= 0; n -= 1) {
+          if (score[n + 1] >= R[n + 1]) { R[n] = score[n + 1] - slope; argR[n] = n + 1; }
+          else { R[n] = R[n + 1] - slope; argR[n] = argR[n + 1]; }
+        }
+        const restJump = score[REST] - .26;
+        const capVal = score[bestNote] - 18 * slope;
+
+        for (let n = 0; n < NOTES; n += 1) {
+          let v = score[n], src = n;
+          if (t) {
+            if (L[n] - baseChange > v) { v = L[n] - baseChange; src = argL[n]; }
+            if (R[n] - baseChange > v) { v = R[n] - baseChange; src = argR[n]; }
+            if (bestNote !== n && capVal - baseChange > v) { v = capVal - baseChange; src = bestNote; }
+            if (restJump > v) { v = restJump; src = REST; }
+          } else { v = 0; src = n; }
+          back[t * N + n] = src;
+          next[n] = v + (voiced ? sal[n] : -.45);
+        }
+        let vRest = score[REST], srcRest = REST;
+        if (t && score[bestNote] - .28 > vRest) { vRest = score[bestNote] - .28; srcRest = bestNote; }
+        back[t * N + REST] = srcRest;
+        next[REST] = vRest + (voiced ? .38 : .85);
+        [score, next] = [next, score];
+      }
+
+      const path = new Int16Array(T);
+      let s = 0; for (let i = 1; i < N; i += 1) if (score[i] > score[s]) s = i;
+      for (let t = T - 1; t >= 0; t -= 1) { path[t] = s; s = back[t * N + s]; }
+
+      // Remove 1-frame pitch blips surrounded by another state.
+      for (let t = 1; t < T - 1; t += 1) {
+        if (path[t] !== path[t - 1] && path[t] !== path[t + 1] && path[t - 1] === path[t + 1]) path[t] = path[t - 1];
+      }
+
+      const rawRuns = [];
+      for (let t = 0; t < T; t += 1) {
+        if (!t || path[t] !== path[t - 1]) rawRuns.push({ from: t, to: t + 1, state: path[t] });
+        else rawRuns[rawRuns.length - 1].to = t + 1;
+      }
+
+      // Split sustained runs when the same pitch is clearly re-attacked.
+      const runs = [];
+      for (const r of rawRuns) {
+        if (r.state === REST) continue;
+        if (r.to - r.from < 2) continue;
+        let start = r.from;
+        for (let t = r.from + 3; t <= r.to - 3; t += 1) {
+          const fi = Math.round(t * dt * fluxRate);
+          const onPeak = onsets && (onsets[fi] || 0) > 1.15 && (onsets[fi] || 0) >= (onsets[fi - 1] || 0) && (onsets[fi] || 0) >= (onsets[fi + 1] || 0);
+          if (onPeak && active[Math.min(T - 1, t + 1)][r.state] > active[t - 1][r.state] * 1.32) {
+            runs.push({ from: start, to: t, state: r.state });
+            start = t;
+            t += 2;
+          }
+        }
+        runs.push({ from: start, to: r.to, state: r.state });
+      }
+
+      let si = 0;
+      return runs.map(({ from, to, state }) => {
+        const st = Math.max(0, (from - .5) * dt), en = Math.min(dur, (to - .5) * dt);
+        const mid = (st + en) * .5, midi = LOW + state;
+        while (si + 1 < segments.length && segments[si].end < mid) si += 1;
+        const sp = spellNote(midi, segments[si], key);
+        return { start: st, end: Math.max(st + .04, en), midi, name: sp.name, octave: sp.octave, label: sp.label };
+      });
     }
 
     tuning() {
@@ -276,7 +462,7 @@
     /** Chords so far: { segments: [{ start, end, root, quality, bass, tones }], key, solo }. */
     result() {
       const active = this.notes(), T = active.length, dt = HOP / this.sr;
-      const empty = { segments: [], key: null, solo: false, duration: this.length / this.sr }; if (T < 2) return empty;
+      const empty = { segments: [], notes: [], key: null, solo: false, duration: this.length / this.sr }; if (T < 2) return empty;
       const sorted = Array.from(this.levels).sort((a, b) => a - b), loud = sorted[Math.floor(T * .9)] || 0;
       if (loud < .0004) return empty;
       const high = [], low = [], on = new Uint8Array(T), total = new Float32Array(12); let poly = 0, polyN = 0;
@@ -338,7 +524,8 @@
         return seg;
       });
       out[out.length - 1].end = this.length / this.sr;
-      return { segments: out, key, solo, thickness, period: beats ? beats.period : null, beats: beats ? beats.times : [], duration: this.length / this.sr };
+      const detectedNotes = this.transcribeNotes(out, key, solo, onsets, beats);
+      return { segments: out, notes: detectedNotes, key, solo, thickness, period: beats ? beats.period : null, beats: beats ? beats.times : [], duration: this.length / this.sr };
     }
 
     viterbi(high, low, on, change, bonus, solo) {
@@ -407,6 +594,19 @@
       return LETTERS[l] + (shift > 0 ? '♯'.repeat(shift) : '♭'.repeat(-shift));
     });
   }
+  /** Correct note name and octave for a single MIDI pitch in context of chord and key. */
+  function spellNote(midi, seg, key) {
+    const pc = ((midi % 12) + 12) % 12;
+    let name;
+    if (seg && seg.root >= 0 && seg.tones && seg.tones.includes(pc)) {
+      name = spell(seg, key)[seg.tones.indexOf(pc)];
+    } else {
+      name = noteNames(key)[pc];
+    }
+    const shift = [...name.slice(1)].reduce((n, c) => n + (c === '♯' ? 1 : c === '♭' ? -1 : 0), 0);
+    const octave = Math.floor((midi - shift) / 12) - 1;
+    return { name, octave, label: `${name}${octave}` };
+  }
   const LABEL = { m7b5: 'm7♭5' };
   function chordName(seg, key) {
     if (seg.root < 0) return ''; const n = noteNames(key);
@@ -421,7 +621,12 @@
     }
     return out;
   }
-  /** Puts the chords on a beat grid with bars.
+  function splitUnits(units, oddStart) {
+    if (units === 5) return oddStart ? [1, 4] : [4, 1];
+    if (units === 7) return oddStart ? [1, 6] : [6, 1];
+    return [units];
+  }
+  /** Puts the chords and transcribed notes on a beat grid with bars.
    *  options: speed (.5, 1, 2), meter (3, 4), shift (beats to move the bar lines). */
   function notate(result, segments, options = {}) {
     let { beats: times, period } = result; const chords = segments.filter((s) => s.root >= 0);
@@ -457,7 +662,24 @@
     // The ring of the last chord does not need a bar of its own.
     const end = events[events.length - 1], over = ((end.to - offset) % meter + meter) % meter;
     if (over === 1 && end.to - end.from > meter / 2) end.to -= 1;
+
+    // Quantise transcribed notes onto eighth-note (half-beat) units across the same bars.
+    const noteEvents = [];
+    for (const rn of result.notes || []) {
+      const uFrom = Math.round(beatAt(times, period, rn.start) * 2);
+      let uTo = Math.round(beatAt(times, period, rn.end) * 2);
+      if (uTo <= uFrom && rn.end - rn.start >= period * .22) uTo = uFrom + 1;
+      if (uTo <= uFrom) continue;
+      const last = noteEvents[noteEvents.length - 1];
+      if (last && last.uTo > uFrom) {
+        if (uFrom > last.uFrom) last.uTo = uFrom;
+        else continue;
+      }
+      noteEvents.push({ uFrom, uTo, note: rn });
+    }
+
     const start = offset + Math.floor((events[0].from - offset) / meter) * meter, bars = [];
+    let ne = 0;
     for (let b = start, e = 0; b < end.to; b += meter) {
       const parts = [];
       for (let at = b; at < b + meter;) {
@@ -466,11 +688,31 @@
         const stop = Math.min(b + meter, inside ? now.to : now ? now.from : b + meter);
         parts.push({ beats: stop - at, seg: inside ? now.seg : null, tied: !!inside && now.from < at, start: timeAt(times, period, at), end: timeAt(times, period, stop) }); at = stop;
       }
-      bars.push({ start: timeAt(times, period, b), end: timeAt(times, period, b + meter), parts });
+      const notes = [], uStart = b * 2, uEnd = (b + meter) * 2;
+      for (let u = uStart; u < uEnd;) {
+        while (ne < noteEvents.length && noteEvents[ne].uTo <= u) ne += 1;
+        const cur = noteEvents[ne], inside = cur && cur.uFrom <= u;
+        const uStop = Math.min(uEnd, inside ? cur.uTo : cur ? cur.uFrom : uEnd);
+        const pieces = splitUnits(uStop - u, ((u - uStart) & 1) === 1);
+        let pos = u;
+        pieces.forEach((len, idx) => {
+          notes.push({
+            units: len,
+            beats: len / 2,
+            note: inside ? cur.note : null,
+            tied: !!inside && (idx > 0 || cur.uFrom < u),
+            start: timeAt(times, period, pos / 2),
+            end: timeAt(times, period, (pos + len) / 2),
+          });
+          pos += len;
+        });
+        u = uStop;
+      }
+      bars.push({ start: timeAt(times, period, b), end: timeAt(times, period, b + meter), parts, notes });
     }
-    return { meter, bpm: Math.round(60 / period), bars };
+    return { meter, bpm: Math.round(60 / period), hasNotes: noteEvents.length > 0, bars };
   }
   function analyze(audio, sampleRate) { const a = new Analyzer(sampleRate); a.push(audio); a.end(); return a.result(); }
 
-  return { Analyzer, analyze, chordName, noteNames, spell, simplify, notate, COST };
+  return { Analyzer, analyze, chordName, noteNames, spell, spellNote, simplify, notate, COST };
 });

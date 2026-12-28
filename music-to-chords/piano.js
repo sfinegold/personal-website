@@ -101,6 +101,25 @@
       .map((s) => ({ start: Math.max(0, s.start), end: s.end, seg: s }));
   }
 
+  /** Extracts timed { start, end, note } melody/note events for playback, merging tied notes in sheet view. */
+  function noteEventsOf(notes, score, useSheet) {
+    if (useSheet && score && score.bars && score.bars.length && score.hasNotes) {
+      const out = [];
+      for (const bar of score.bars) for (const it of bar.notes || []) {
+        if (!it.note) continue;
+        const last = out[out.length - 1];
+        if (it.tied && last && last.note.midi === it.note.midi) {
+          last.end = Math.max(last.end, it.end);
+        } else {
+          out.push({ start: Math.max(0, it.start), end: Math.max(it.start + .04, it.end), note: it.note });
+        }
+      }
+      return out;
+    }
+    return (notes || []).filter((n) => n && n.end > n.start)
+      .map((n) => ({ start: Math.max(0, n.start), end: n.end, note: n }));
+  }
+
   /** Polyphonic Web Audio piano synthesizer. */
   function createSynth(AudioCtx) {
     let ctx = null, master = null, wave = null;
@@ -231,6 +250,24 @@
       };
     }
 
+    function playNote(midi, { when, duration = .5, velocity = .88 } = {}) {
+      const c = ensure();
+      if (!c) return { stop() {} };
+      const t0 = Math.max(c.currentTime, when !== undefined ? when : c.currentTime);
+      const voice = noteOn(midi, t0, velocity);
+      const releaseAt = t0 + Math.max(.07, duration - .02);
+      let timer = null;
+      const delayMs = Math.max(0, (releaseAt - c.currentTime - .08) * 1000);
+      if (delayMs < 120) voice.stop(releaseAt);
+      else timer = setTimeout(() => { voice.stop(releaseAt); }, delayMs);
+      return {
+        stop(at, immediate = false) {
+          if (timer) { clearTimeout(timer); timer = null; }
+          voice.stop(at, immediate);
+        },
+      };
+    }
+
     function stopAll(immediate = false) {
       for (const h of [...active]) h.stop(undefined, immediate);
       active.clear();
@@ -239,11 +276,12 @@
     return {
       ensure,
       noteOn,
+      playNote,
       playChord,
       stopAll,
       currentTime: () => (ctx ? ctx.currentTime : 0),
     };
   }
 
-  return { KEY_MAP, HINTS, keyForCode, identifyChord, voiceChord, eventsOf, createSynth };
+  return { KEY_MAP, HINTS, keyForCode, identifyChord, voiceChord, eventsOf, noteEventsOf, createSynth };
 });
