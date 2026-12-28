@@ -377,7 +377,7 @@
   }
   .gallery-thumbs {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     border-top: 1px solid var(--line);
     background: var(--surface);
   }
@@ -1150,6 +1150,8 @@
   /* Responsive */
   @media (max-width: 1024px) {
     .hero-header { grid-template-columns: 1fr; gap: 1.25rem; }
+    .gallery-thumbs { grid-template-columns: repeat(2, 1fr); }
+    .gallery-thumbs .thumb-btn { border-bottom: 1px solid var(--line); }
     .bp-workspace { grid-template-columns: 1fr; }
     .bp-inspector { border-left: none; border-top: 1px solid var(--line); }
     .island-grid { grid-template-columns: 1fr; }
@@ -1223,7 +1225,7 @@
           <div class="ratio-japan"></div>
         </div>
         <p class="ratio-desc">
-          Soap-washed white oak, warm limewash plaster, abundant daylight, and hygge warmth grounded by fluted joinery, Hinoki wood, <em>engawa</em> garden thresholds, and tranquil negative space (<em>ma</em>).
+          Soap-washed white oak, smooth acoustic limewash plaster, handmade glazed ceramic wall tiles, and abundant daylight grounded by Hinoki wood, <em>engawa</em> garden thresholds, and tranquil negative space (<em>ma</em>).
         </p>
       </div>
     </div>
@@ -1231,36 +1233,43 @@
     <!-- ARCHITECTURAL RENDER GALLERY -->
     <div class="hero-gallery">
       <div class="gallery-stage">
-        <img id="gallery-main-img" src="/ideal-house/images/garden-window-nooks.jpg" alt="Panoramic back-of-house window wall framing dining and lounge nooks">
+        <img id="gallery-main-img" src="/ideal-house/images/british-tiled-pavilion.jpg" alt="British-Nordic tiled back-of-house kitchen pavilion looking out to backyard garden">
         <div class="gallery-caption-bar">
           <div class="gallery-caption">
-            <div class="gallery-caption-tag" id="gallery-cap-tag">VIEW 01 · NORTH GARDEN ELEVATION</div>
+            <div class="gallery-caption-tag" id="gallery-cap-tag">VERSION 01 · BRITISH-NORDIC TILED PAVILION</div>
             <div class="gallery-caption-text" id="gallery-cap-text">
-              Continuous wraparound corner glazing frames the built-in oak banquette dining corner (left), flush-threshold cedar engawa sliders (center), and low-slung oatmeal linen lounge nook (right).
+              DeVOL-meets-Copenhagen craft: handmade cream &amp; pale-sage ceramic wall tiles around a clean garden sink window (zero plates or slots), matte-putty shaker cabinetry, smooth plaster ceiling with solid oak beams, elevated bronze-collar island, and Crittall-framed dining &amp; lounge corners.
             </div>
           </div>
         </div>
       </div>
       <div class="gallery-thumbs">
-        <button class="thumb-btn active" data-img="/ideal-house/images/garden-window-nooks.jpg" data-tag="VIEW 01 · NORTH GARDEN ELEVATION" data-text="Continuous wraparound corner glazing frames the built-in oak banquette dining corner (left), flush-threshold cedar engawa sliders (center), and low-slung oatmeal linen lounge nook (right).">
-          <img class="thumb-img" src="/ideal-house/images/garden-window-nooks.jpg" alt="Garden Window Nooks">
+        <button class="thumb-btn active" data-img="/ideal-house/images/british-tiled-pavilion.jpg" data-tag="VERSION 01 · BRITISH-NORDIC TILED PAVILION" data-text="DeVOL-meets-Copenhagen craft: handmade cream &amp; pale-sage ceramic wall tiles around a clean garden sink window (zero plates or slots), matte-putty shaker cabinetry, smooth plaster ceiling with solid oak beams, elevated bronze-collar island, and Crittall-framed dining &amp; lounge corners.">
+          <img class="thumb-img" src="/ideal-house/images/british-tiled-pavilion.jpg" alt="British-Nordic Tiled Pavilion">
           <div class="thumb-meta">
-            <span class="thumb-num">01 / BACK FACADE</span>
-            <span class="thumb-title">Wraparound Window Nooks</span>
+            <span class="thumb-num">01 / BRITISH TILED</span>
+            <span class="thumb-title">Tiled Pavilion View</span>
           </div>
         </button>
-        <button class="thumb-btn" data-img="/ideal-house/images/island-and-l-kitchen.jpg" data-tag="VIEW 02 · WORKSPACE & ADJUSTABLE ISLAND" data-text="Motorized pale limestone island raised to chopping height — revealing its bronze shadow-gap lift collar, flush Hinoki chopping deck, knurled rotary dial, and crisp 90° split between cleaning (left) and cooking (right).">
-          <img class="thumb-img" src="/ideal-house/images/island-and-l-kitchen.jpg" alt="Adjustable Island and 90-degree L-Kitchen">
+        <button class="thumb-btn" data-img="/ideal-house/images/british-tiled-island-l.jpg" data-tag="VERSION 02 · BRITISH-NORDIC 90° L &amp; LIFT ISLAND" data-text="Crisp 90° L-kitchen split: full-height handmade ivory &amp; misty-sage ceramic tile wall behind the stone Belfast sink with zero upper clutter, pocket-door corner tea cupboard, putty inset cabinetry, smooth plaster hood, and the elevated chopping island with its bronze lift collar &amp; rotary dial.">
+          <img class="thumb-img" src="/ideal-house/images/british-tiled-island-l.jpg" alt="British-Nordic Tiled 90-degree L-Kitchen and Lift Island">
           <div class="thumb-meta">
-            <span class="thumb-num">02 / 90° L + ISLAND</span>
-            <span class="thumb-title">Lift Island & Cooking Corner</span>
+            <span class="thumb-num">02 / TILED 90° L</span>
+            <span class="thumb-title">Island &amp; Tiled Sink Wall</span>
           </div>
         </button>
-        <button class="thumb-btn" data-img="/ideal-house/images/pavilion-overview.jpg" data-tag="VIEW 03 · FULL PAVILION SIGHTLINE" data-text="Entry perspective looking from the interior of the house across the monolithic island straight toward the backyard garden, acoustic oak-slat ceiling, and 4 matte-black ceiling gimbal speakers.">
-          <img class="thumb-img" src="/ideal-house/images/pavilion-overview.jpg" alt="Pavilion Overview">
+        <button class="thumb-btn" data-img="/ideal-house/images/nordic-japanese-pavilion.jpg" data-tag="VERSION 03 · NORDIC-JAPANESE SMOOTH PLASTER" data-text="Pure 70% Nordic / 30% Japanese serenity: smooth chalk-white acoustic plaster ceiling with solid flat white-oak beams, handleless solid oak millwork, matte-white square tile backsplash, built-in corner dining banquette with Akari pendant, cedar engawa sliders, and oatmeal linen lounge.">
+          <img class="thumb-img" src="/ideal-house/images/nordic-japanese-pavilion.jpg" alt="Nordic-Japanese Smooth Plaster Pavilion">
           <div class="thumb-meta">
-            <span class="thumb-num">03 / SPATIAL VOLUME</span>
-            <span class="thumb-title">Full Pavilion Sightline</span>
+            <span class="thumb-num">03 / NORDIC-JAPAN</span>
+            <span class="thumb-title">Smooth Plaster Daylight</span>
+          </div>
+        </button>
+        <button class="thumb-btn" data-img="/ideal-house/images/twilight-hygge-pavilion.jpg" data-tag="VERSION 04 · TWILIGHT HYGGE &amp; VINYL NOOK" data-text="Blue-hour evening atmosphere: handmade ceramic tiles softly washed in warm 2700K task light around the garden sink window, glowing Akari dining lantern, uplighted birch &amp; Japanese maple trees outside, and the lounge nook with its oak vinyl credenza and beam-mounted gimbal speakers.">
+          <img class="thumb-img" src="/ideal-house/images/twilight-hygge-pavilion.jpg" alt="Twilight Hygge Kitchen Pavilion">
+          <div class="thumb-meta">
+            <span class="thumb-num">04 / EVENING HYGGE</span>
+            <span class="thumb-title">Twilight Garden Mood</span>
           </div>
         </button>
       </div>
@@ -1291,7 +1300,7 @@
       <div class="metric-card">
         <div class="metric-label">Acoustic Matrix</div>
         <div class="metric-val">4.1 Gimbal</div>
-        <div class="metric-sub">360° pan · 60° tilt + felt slats</div>
+        <div class="metric-sub">360° pan · 60° tilt + acoustic plaster</div>
       </div>
     </div>
   </section>
@@ -1498,8 +1507,7 @@
               <!-- Faucet -->
               <circle cx="94" cy="496" r="2.5" fill="var(--bp-wall)"/>
               <line x1="94" y1="496" x2="108" y2="496" stroke="var(--bp-wall)" stroke-width="1.5"/>
-              <!-- Overhead Finnish Drying Cabinet dashed line -->
-              <line x1="120" y1="456" x2="120" y2="536" stroke="var(--sage)" stroke-width="1" stroke-dasharray="2 2"/>
+              <!-- Clean tiled backsplash & garden window above sink (no overhead dish rack) -->
               <!-- Compost / Trash / Recycling Pull-Out -->
               <line x1="88" y1="594" x2="148" y2="594" stroke="var(--bp-wall)" stroke-width="0.9"/>
               <text x="118" y="564" text-anchor="middle" font-family="JetBrains Mono" font-size="7.5" fill="var(--bp-ink)">TRASH/</text>
@@ -1627,12 +1635,8 @@
               <line x1="782" y1="176" x2="836" y2="176" stroke="var(--bp-furniture-stroke)" stroke-width="0.8"/>
               <line x1="782" y1="238" x2="836" y2="238" stroke="var(--bp-furniture-stroke)" stroke-width="0.8"/>
 
-              <!-- Low Slatted White Oak Coffee Table -->
+              <!-- Low Solid White Oak Coffee Table -->
               <rect x="660" y="206" width="84" height="86" rx="3" fill="var(--bp-cab-cook)" stroke="var(--bp-wall)" stroke-width="1.2"/>
-              <line x1="674" y1="206" x2="674" y2="292" stroke="rgba(100,80,55,0.22)" stroke-width="0.8"/>
-              <line x1="690" y1="206" x2="690" y2="292" stroke="rgba(100,80,55,0.22)" stroke-width="0.8"/>
-              <line x1="706" y1="206" x2="706" y2="292" stroke="rgba(100,80,55,0.22)" stroke-width="0.8"/>
-              <line x1="722" y1="206" x2="722" y2="292" stroke="rgba(100,80,55,0.22)" stroke-width="0.8"/>
 
               <!-- Sculpted Nordic Lounge Chair (South side of conversation circle) -->
               <g transform="translate(698, 344) rotate(-14)">
@@ -1809,7 +1813,7 @@
             <rect x="268" y="326" width="234" height="16" fill="#2B2D2A"/>
             <!-- Main oak cabinet base (fixed up to 23.5" height -> y=248 so floating top docks cleanly at 31.5") -->
             <rect x="252" y="248" width="266" height="78" fill="#DFD2BE" stroke="#2B2D2A" stroke-width="1.5"/>
-            <!-- Vertical fluted/panel oak joinery lines -->
+            <!-- Solid oak cabinet door seam lines -->
             <line x1="340" y1="248" x2="340" y2="326" stroke="#826444" stroke-width="0.9"/>
             <line x1="430" y1="248" x2="430" y2="326" stroke="#826444" stroke-width="0.9"/>
 
@@ -2023,8 +2027,8 @@
           <div class="seq-row">
             <span class="seq-dim" data-imp="3'-0&quot;" data-met="91 cm">3'-0"</span>
             <div>
-              <span class="seq-name">36" Workstation Sink + Finnish <em>Astiankuivauskaappi</em></span>
-              <span class="seq-note">Integrated stone/stainless sink with boiling/filtered tap and a slatted Nordic drying cabinet hidden directly overhead so wet dishes drip unseen into the basin.</span>
+              <span class="seq-name">36" Stone Workstation Sink + Uncluttered Tiled Window Wall</span>
+              <span class="seq-note">Integrated stone/Belfast sink with boiling/filtered tap set beneath a side garden window and full-height handmade glazed ceramic wall tiles — zero overhead dish racks, plates, or visual clutter.</span>
             </div>
           </div>
           <div class="seq-row">
@@ -2085,8 +2089,8 @@
     <div class="acoustic-pillars">
       <div class="pillar-card">
         <div class="control-label" style="color:var(--fjord);">01 · ROOM TREATMENT</div>
-        <h3>Acoustic Oak Slat Ceiling</h3>
-        <p>Full-span pale white-oak battens backed with 10 mm dark recycled wool felt (NRC 0.80) absorb high-frequency reflections off the 42 linear feet of glass and honed limestone, dropping RT60 reverb to a calm ~0.45 seconds.</p>
+        <h3>Seamless Acoustic Limewash Ceiling</h3>
+        <p>Micro-perforated seamless acoustic plaster (BASWA Phon / Fellert, NRC 0.80) looks completely smooth between the solid pale white-oak beams — absorbing glass and stone reflections to achieve a calm ~0.45s RT60 with zero visible slots or slats.</p>
       </div>
       <div class="pillar-card">
         <div class="control-label" style="color:var(--fjord);">02 · HARDWARE &amp; MOUNTS</div>
@@ -2124,8 +2128,8 @@
           <span class="mat-origin">NORDIC</span>
         </div>
         <div class="mat-body">
-          <div class="mat-name">Warm Chalk Limewash Plaster</div>
-          <div class="mat-where">Interior walls and monolithic range hood — soft mineral texture that glows in late afternoon light.</div>
+          <div class="mat-name">Acoustic Limewash Plaster</div>
+          <div class="mat-where">Smooth seamless acoustic ceiling (NRC 0.80, zero slats), walls, and monolithic range hood.</div>
         </div>
       </div>
       <div class="mat-card">
@@ -2147,12 +2151,12 @@
         </div>
       </div>
       <div class="mat-card">
-        <div class="mat-swatch" style="background: repeating-linear-gradient(90deg, #C8AF8F 0px, #C8AF8F 8px, #2E2D2B 8px, #2E2D2B 12px);">
-          <span class="mat-origin">NORDIC / JP</span>
+        <div class="mat-swatch" style="background: linear-gradient(90deg, rgba(255,255,255,0.45) 1px, transparent 1px), linear-gradient(0deg, rgba(255,255,255,0.45) 1px, transparent 1px), linear-gradient(135deg, #E8E4D8 0%, #D9DED4 50%, #ECE8DC 100%); background-size: 24px 24px, 24px 24px, 100% 100%;">
+          <span class="mat-origin">BRITISH / CRAFT</span>
         </div>
         <div class="mat-body">
-          <div class="mat-name">Felt-Backed Oak Acoustic Slats</div>
-          <div class="mat-where">Full ceiling plane (NRC 0.80) and slatted Nordic dish-drying cabinet doors.</div>
+          <div class="mat-name">Handmade Glazed Ceramic Tiles</div>
+          <div class="mat-where">Warm ivory &amp; misty-sage square zellige / British craft tiles climbing cleanly behind the sink and range.</div>
         </div>
       </div>
       <div class="mat-card">
@@ -2219,18 +2223,18 @@
           </tr>
           <tr>
             <td class="spec-cat">CLEANING LEG (13'-0")</td>
-            <td>36" workstation sink, brushed stainless pull-down + Quooker boiling/filtered tap, overhead Finnish slatted drying cabinet (<em>astiankuivauskaappi</em>), 38 dBA integrated dishwasher, dual compost/trash pull-out, 90° pocket-door tea garage.</td>
-            <td>Creates a direct clearing-to-storage loop beside the Dining nook while keeping drying dishes and countertop appliances completely out of sight.</td>
+            <td>36" honed stone / Belfast workstation sink, unlacquered brass or brushed steel pull-down + boiling/filtered tap, full-height handmade glazed ceramic wall tiles &amp; garden window above (zero overhead dish racks), 38 dBA integrated dishwasher, dual compost/trash pull-out, 90° pocket-door tea garage.</td>
+            <td>Creates a direct clearing-to-storage loop beside the Dining nook while keeping the wall above the sink completely open, luminous, and free of plates or visual clutter.</td>
           </tr>
           <tr>
             <td class="spec-cat">LIGHTING LAYERS</td>
-            <td>1) Translucent washi Akari pendant over Dining (2700K); 2) Recessed 2700K–3000K linear LED concealed in ceiling slats over Island &amp; L-counters (CRI 97+); 3) Warm low-glare floor &amp; credenza lamps in Lounge.</td>
+            <td>1) Translucent washi Akari or pleated linen pendant over Dining (2700K); 2) Trimless recessed 2700K–3000K architectural pin-spots &amp; concealed under-cabinet wash across the ceramic tiles and Island (CRI 97+); 3) Warm low-glare floor &amp; credenza lamps in Lounge.</td>
             <td>Transitions cleanly from crisp culinary task lighting at the chopping deck to serene candlelit Scandinavian hygge in the evening.</td>
           </tr>
           <tr>
             <td class="spec-cat">ACOUSTIC MATRIX</td>
-            <td>4× ceiling-beam 360°/60° gimbal monitors (Genelec 4430A Smart IP / B&amp;W M-1) + concealed 8" credenza sub + 4-zone DSP matrix + full-ceiling oak slat &amp; wool felt acoustic treatment (NRC 0.80).</td>
-            <td>Delivers pinpoint, echo-free clarity aimed selectively at the Island, Dining Corner, Lounge Nook, or full pavilion + garden terrace.</td>
+            <td>4× ceiling-beam 360°/60° gimbal monitors (Genelec 4430A Smart IP / B&amp;W M-1) + concealed 8" credenza sub + 4-zone DSP matrix + seamless smooth acoustic limewash plaster ceiling (NRC 0.80) between solid oak beams.</td>
+            <td>Delivers pinpoint, echo-free clarity aimed selectively at the Island, Dining Corner, Lounge Nook, or full pavilion + garden terrace — with zero ceiling slats.</td>
           </tr>
         </tbody>
       </table>
@@ -2395,14 +2399,14 @@
     },
     cleaning: {
       code: 'ZONE 02 · WEST LEG (WATER)',
-      aspect: 'FINNISH + JAPANESE',
+      aspect: 'BRITISH + NORDIC',
       title: 'Cleaning, Reset & Dish Leg',
       dimsImp: '13\'-0" × 2\'-2" · Side Garden Window',
       dimsMet: '3.96m × 0.66m · Side Garden Window',
-      desc: 'Forms a crisp 90° angle with the cooking leg and terminates right beside the NW Dining corner. Dirty dishes flow straight from the dining table to sink, whisper dishwasher, and everyday dish drawers with zero wasted steps.',
+      desc: 'Forms a crisp 90° angle with the cooking leg and terminates right beside the NW Dining corner. Dirty dishes flow straight from the dining table to sink, whisper dishwasher, and everyday dish drawers with zero wasted steps — while the wall above the sink stays completely open and bright.',
       bullets: [
-        '36" undermount workstation sink with brushed steel pull-down & boiling/filtered tap',
-        'Authentic Nordic astiankuivauskaappi (slatted dish-drying cabinet) concealed overhead',
+        '36" honed stone / Belfast workstation sink with brass or steel pull-down & boiling tap',
+        'Clean, uncluttered wall above sink: handmade glazed ceramic wall tiles & side garden window (zero plates or slots)',
         '38 dBA integrated dishwasher directly adjacent to everyday dish drawers',
         'Knee-tap compost, recycling, and trash pull-out opposite the island chopping board'
       ]
@@ -2443,7 +2447,7 @@
       desc: 'Occupies the opposite back-right corner, wrapped by panoramic garden glazing and oriented toward both the backyard trees and the chef at the island — keeping hangout energy warm, unhurried, and insulated from kitchen clatter.',
       bullets: [
         'Low-slung oatmeal linen modular sectional + sculpted Nordic accent lounge chair',
-        'Slatted oak coffee table over a natural woven wool & jute rug (acoustic softening)',
+        'Smooth solid pale-oak coffee table over a natural woven wool & jute rug (acoustic softening)',
         'East-wall oak vinyl/cookbook credenza housing DSP amp & concealed 8" subwoofer',
         'Direct sightline to the adjustable island so hosts stay part of every conversation'
       ]
@@ -2470,7 +2474,7 @@
       dimsMet: '4× Gimbal Monitors + Concealed Sub',
       desc: 'Four compact matte-black directional monitors mount cleanly along the exposed oak ceiling beams on 360° pan / 60° tilt gimbals. Aim them selectively onto the island, dining table, lounge sectional, or click anywhere on the plan to test custom aiming.',
       bullets: [
-        'Full oak-slat + wool-felt acoustic ceiling (NRC 0.80) kills glass & stone echo',
+        'Seamless smooth acoustic limewash plaster ceiling (NRC 0.80, zero slats) kills glass & stone echo',
         'S1–S4 ceiling gimbal array supports manual pivoting or DSP zone-beam presets',
         'Concealed 8" architectural sub inside vented credenza toe-kick for warm bass',
         'Try clicking "⊕ Click to Aim" above the floor plan to test any focal point!'
