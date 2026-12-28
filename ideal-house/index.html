@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ideal House — Nordic-Japanese Kitchen Blueprint</title>
+<link rel="icon" type="image/svg+xml" href="/ideal-house/favicon.svg">
 <meta name="description" content="Interactive architectural blueprint for an ideal back-of-house kitchen blending 70% Nordic minimalism and 30% Japanese craft: 90-degree cooking/cleaning L-layout, motorized adjustable-height chopping island, wraparound garden dining & lounge nooks, and 4-point aimable acoustics.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -49,9 +50,10 @@
     --bp-dim: #5A574F;
     --bp-dim-line: #8A8374;
     --bp-cab-cook: #E3D6C3;
-    --bp-cab-clean: #D8E0DC;
-    --bp-island: #DFD2BE;
-    --bp-hinoki: #C8A578;
+    --bp-cab-clean: #DCE2DD;
+    --bp-island: #F8F5EE;
+    --bp-counter: #FAF7F0;
+    --bp-hinoki: #CFAF84;
     --bp-glass: #6CA0B8;
     --bp-glass-fill: rgba(108, 160, 184, 0.2);
     --bp-furniture: #FAF7F0;
@@ -320,7 +322,94 @@
     line-height: 1.45;
   }
 
-  /* Visual Gallery */
+  /* Visual Gallery & 5-Style Design Explorer */
+  .style-switcher-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.9rem 1.15rem;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  .style-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .style-pill {
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink-soft);
+    font-size: 0.78rem;
+    font-weight: 500;
+    padding: 0.44rem 0.85rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .style-pill:hover { border-color: var(--ink); color: var(--ink); }
+  .style-pill.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--surface);
+  }
+  .style-pill-num {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    opacity: 0.7;
+  }
+  .counter-pill-badge {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.3rem 0.65rem;
+    border-radius: 999px;
+    background: #FBF8F1;
+    border: 1px solid #DFD7C8;
+    color: var(--oak-dark);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .counter-swatch-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #FFFDF8, #EFE9DC);
+    border: 1px solid #C9C0AE;
+  }
+  .style-spec-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--line);
+    background: #FBF9F4;
+  }
+  .style-spec-cell {
+    padding: 0.85rem 1.15rem;
+    border-right: 1px solid var(--line);
+  }
+  .style-spec-cell:last-child { border-right: none; }
+  .style-spec-k {
+    font-family: var(--font-mono);
+    font-size: 0.63rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin-bottom: 0.22rem;
+  }
+  .style-spec-v {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.38;
+  }
+
   .hero-gallery {
     background: var(--surface);
     border: 1px solid var(--line);
@@ -377,7 +466,7 @@
   }
   .gallery-thumbs {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     border-top: 1px solid var(--line);
     background: var(--surface);
   }
@@ -1150,6 +1239,8 @@
   /* Responsive */
   @media (max-width: 1024px) {
     .hero-header { grid-template-columns: 1fr; gap: 1.25rem; }
+    .style-spec-strip { grid-template-columns: repeat(2, 1fr); }
+    .style-spec-cell { border-bottom: 1px solid var(--line); }
     .gallery-thumbs { grid-template-columns: repeat(2, 1fr); }
     .gallery-thumbs .thumb-btn { border-bottom: 1px solid var(--line); }
     .bp-workspace { grid-template-columns: 1fr; }
@@ -1162,6 +1253,8 @@
   }
   @media (max-width: 720px) {
     .nav-links { display: none; }
+    .style-spec-strip { grid-template-columns: 1fr; }
+    .style-spec-cell { border-right: none; }
     .gallery-thumbs { grid-template-columns: 1fr; }
     .thumb-btn { border-right: none; border-bottom: 1px solid var(--line); }
     .thumb-btn:last-child { border-bottom: none; }
@@ -1209,67 +1302,105 @@
   <section id="overview" class="section hero">
     <div class="hero-header">
       <div>
-        <div class="eyebrow">Architectural Blueprint · Back-of-House Pavilion</div>
+        <div class="eyebrow">Architectural Blueprint · 5 Interior Design Interpretations</div>
         <h1>The Ideal Kitchen</h1>
         <p class="lead" style="margin-top:0.85rem;">
-          A serene 28' × 22' back-of-house kitchen shaped by Scandinavian daylight and Japanese joinery — uniting a disciplined 90° L-shaped cooking and cleaning studio, a motorized adjustable-height chopping island, panoramic backyard-wrapped dining and lounge corners, and 4-point aimable acoustics.
+          One disciplined 28' × 22' back-of-house formation — a 90° L-shaped cooking &amp; cleaning studio, motorized adjustable-height chopping island, panoramic backyard-wrapped dining &amp; lounge corners, and 4-point aimable speakers — explored across five distinct interior design inspirations, all anchored by luminous warm creamy-white countertops.
         </p>
       </div>
       <div class="ratio-pill">
         <div class="ratio-labels">
-          <span>Nordic Calm · 70%</span>
-          <span>Japanese Craft · 30%</span>
+          <span id="active-style-label">01 · Nordic-Japanese</span>
+          <span>Warm-White Stone</span>
         </div>
         <div class="ratio-bar" aria-hidden="true">
-          <div class="ratio-nordic"></div>
-          <div class="ratio-japan"></div>
+          <div class="ratio-nordic" id="ratio-bar-a"></div>
+          <div class="ratio-japan" id="ratio-bar-b"></div>
         </div>
-        <p class="ratio-desc">
-          Soap-washed white oak, smooth acoustic limewash plaster, handmade glazed ceramic wall tiles, and abundant daylight grounded by Hinoki wood, <em>engawa</em> garden thresholds, and tranquil negative space (<em>ma</em>).
+        <p class="ratio-desc" id="active-style-summary">
+          Same exact spatial formation across every version — zero ceiling slats, zero slots, zero plates above the sink, and brighter warmer-white honed marble or quartzite counters throughout.
         </p>
       </div>
     </div>
 
-    <!-- ARCHITECTURAL RENDER GALLERY -->
+    <!-- ARCHITECTURAL RENDER GALLERY & 5-STYLE DESIGN EXPLORER -->
     <div class="hero-gallery">
+      <div class="style-switcher-bar">
+        <div class="style-pills" role="tablist" aria-label="Interior design inspirations">
+          <button class="style-pill active" data-style-id="nordic" role="tab" aria-selected="true"><span class="style-pill-num">01</span> Nordic-Japanese</button>
+          <button class="style-pill" data-style-id="british" role="tab" aria-selected="false"><span class="style-pill-num">02</span> British Tiled Craft</button>
+          <button class="style-pill" data-style-id="california" role="tab" aria-selected="false"><span class="style-pill-num">03</span> California Warm Modern</button>
+          <button class="style-pill" data-style-id="parisian" role="tab" aria-selected="false"><span class="style-pill-num">04</span> Parisian-Italian Luxury</button>
+          <button class="style-pill" data-style-id="mediterranean" role="tab" aria-selected="false"><span class="style-pill-num">05</span> Mediterranean Sun-Washed</button>
+        </div>
+        <span class="counter-pill-badge"><span class="counter-swatch-dot"></span> Warm Creamy-White Counters</span>
+      </div>
+
       <div class="gallery-stage">
-        <img id="gallery-main-img" src="/ideal-house/images/british-tiled-pavilion.jpg" alt="British-Nordic tiled back-of-house kitchen pavilion looking out to backyard garden">
+        <img id="gallery-main-img" src="/ideal-house/images/nordic-japanese.jpg" alt="Nordic-Japanese kitchen pavilion with warm creamy-white countertops">
         <div class="gallery-caption-bar">
           <div class="gallery-caption">
-            <div class="gallery-caption-tag" id="gallery-cap-tag">VERSION 01 · BRITISH-NORDIC TILED PAVILION</div>
+            <div class="gallery-caption-tag" id="gallery-cap-tag">VERSION 01 · NORDIC-JAPANESE WARM MINIMALISM</div>
             <div class="gallery-caption-text" id="gallery-cap-text">
-              DeVOL-meets-Copenhagen craft: handmade cream &amp; pale-sage ceramic wall tiles around a clean garden sink window (zero plates or slots), matte-putty shaker cabinetry, smooth plaster ceiling with solid oak beams, elevated bronze-collar island, and Crittall-framed dining &amp; lounge corners.
+              Copenhagen meets Kyoto: luminous warm creamy-white honed Danby marble counters, soap-washed flat white-oak cabinetry, smooth acoustic limewash plaster ceiling with solid oak beams, matte-white handmade square backsplash tiles, and wraparound garden dining &amp; lounge corners.
             </div>
           </div>
         </div>
       </div>
+
+      <div class="style-spec-strip" id="style-spec-strip">
+        <div class="style-spec-cell">
+          <div class="style-spec-k">Warm-White Countertop</div>
+          <div class="style-spec-v" id="spec-counter">Honed Danby Vermont Marble (creamy ivory, faint honey veins)</div>
+        </div>
+        <div class="style-spec-cell">
+          <div class="style-spec-k">Cabinetry &amp; Millwork</div>
+          <div class="style-spec-v" id="spec-cabinets">Handleless soap-washed European white oak (solid flat fronts)</div>
+        </div>
+        <div class="style-spec-cell">
+          <div class="style-spec-k">Backsplash &amp; Wall Finish</div>
+          <div class="style-spec-v" id="spec-walls">Matte warm-white square ceramic tiles + chalk limewash plaster</div>
+        </div>
+        <div class="style-spec-cell">
+          <div class="style-spec-k">Hardware &amp; Lighting</div>
+          <div class="style-spec-v" id="spec-lighting">Brushed brass tap, matte-black gimbal speakers &amp; Akari washi pendant</div>
+        </div>
+      </div>
+
       <div class="gallery-thumbs">
-        <button class="thumb-btn active" data-img="/ideal-house/images/british-tiled-pavilion.jpg" data-tag="VERSION 01 · BRITISH-NORDIC TILED PAVILION" data-text="DeVOL-meets-Copenhagen craft: handmade cream &amp; pale-sage ceramic wall tiles around a clean garden sink window (zero plates or slots), matte-putty shaker cabinetry, smooth plaster ceiling with solid oak beams, elevated bronze-collar island, and Crittall-framed dining &amp; lounge corners.">
-          <img class="thumb-img" src="/ideal-house/images/british-tiled-pavilion.jpg" alt="British-Nordic Tiled Pavilion">
+        <button class="thumb-btn active" data-style-id="nordic">
+          <img class="thumb-img" id="thumb-img-nordic" src="/ideal-house/images/nordic-japanese.jpg" alt="Nordic-Japanese version">
           <div class="thumb-meta">
-            <span class="thumb-num">01 / BRITISH TILED</span>
-            <span class="thumb-title">Tiled Pavilion View</span>
+            <span class="thumb-num">01 / COPENHAGEN × KYOTO</span>
+            <span class="thumb-title">Nordic-Japanese</span>
           </div>
         </button>
-        <button class="thumb-btn" data-img="/ideal-house/images/british-tiled-island-l.jpg" data-tag="VERSION 02 · BRITISH-NORDIC 90° L &amp; LIFT ISLAND" data-text="Crisp 90° L-kitchen split: full-height handmade ivory &amp; misty-sage ceramic tile wall behind the stone Belfast sink with zero upper clutter, pocket-door corner tea cupboard, putty inset cabinetry, smooth plaster hood, and the elevated chopping island with its bronze lift collar &amp; rotary dial.">
-          <img class="thumb-img" src="/ideal-house/images/british-tiled-island-l.jpg" alt="British-Nordic Tiled 90-degree L-Kitchen and Lift Island">
+        <button class="thumb-btn" data-style-id="british">
+          <img class="thumb-img" id="thumb-img-british" src="/ideal-house/images/british-tiled.jpg" alt="British Tiled Craft version">
           <div class="thumb-meta">
-            <span class="thumb-num">02 / TILED 90° L</span>
-            <span class="thumb-title">Island &amp; Tiled Sink Wall</span>
+            <span class="thumb-num">02 / DEVOL × NORDIC</span>
+            <span class="thumb-title">British Tiled Craft</span>
           </div>
         </button>
-        <button class="thumb-btn" data-img="/ideal-house/images/nordic-japanese-pavilion.jpg" data-tag="VERSION 03 · NORDIC-JAPANESE SMOOTH PLASTER" data-text="Pure 70% Nordic / 30% Japanese serenity: smooth chalk-white acoustic plaster ceiling with solid flat white-oak beams, handleless solid oak millwork, matte-white square tile backsplash, built-in corner dining banquette with Akari pendant, cedar engawa sliders, and oatmeal linen lounge.">
-          <img class="thumb-img" src="/ideal-house/images/nordic-japanese-pavilion.jpg" alt="Nordic-Japanese Smooth Plaster Pavilion">
+        <button class="thumb-btn" data-style-id="california">
+          <img class="thumb-img" id="thumb-img-california" src="/ideal-house/images/california-warm-modern.jpg" alt="California Warm Modern version">
           <div class="thumb-meta">
-            <span class="thumb-num">03 / NORDIC-JAPAN</span>
-            <span class="thumb-title">Smooth Plaster Daylight</span>
+            <span class="thumb-num">03 / BIG SUR × MILL VALLEY</span>
+            <span class="thumb-title">California Modern</span>
           </div>
         </button>
-        <button class="thumb-btn" data-img="/ideal-house/images/twilight-hygge-pavilion.jpg" data-tag="VERSION 04 · TWILIGHT HYGGE &amp; VINYL NOOK" data-text="Blue-hour evening atmosphere: handmade ceramic tiles softly washed in warm 2700K task light around the garden sink window, glowing Akari dining lantern, uplighted birch &amp; Japanese maple trees outside, and the lounge nook with its oak vinyl credenza and beam-mounted gimbal speakers.">
-          <img class="thumb-img" src="/ideal-house/images/twilight-hygge-pavilion.jpg" alt="Twilight Hygge Kitchen Pavilion">
+        <button class="thumb-btn" data-style-id="parisian">
+          <img class="thumb-img" id="thumb-img-parisian" src="/ideal-house/images/parisian-italian.jpg" alt="Parisian-Italian Luxury version">
           <div class="thumb-meta">
-            <span class="thumb-num">04 / EVENING HYGGE</span>
-            <span class="thumb-title">Twilight Garden Mood</span>
+            <span class="thumb-num">04 / DIRAND × MILAN</span>
+            <span class="thumb-title">Parisian-Italian</span>
+          </div>
+        </button>
+        <button class="thumb-btn" data-style-id="mediterranean">
+          <img class="thumb-img" id="thumb-img-mediterranean" src="/ideal-house/images/mediterranean-balearic.jpg" alt="Mediterranean Sun-Washed version">
+          <div class="thumb-meta">
+            <span class="thumb-num">05 / BALEARIC VILLA</span>
+            <span class="thumb-title">Mediterranean</span>
           </div>
         </button>
       </div>
@@ -1837,8 +1968,8 @@
               <rect x="248" y="182" width="274" height="18" fill="#C9AE8B" stroke="#2B2D2A" stroke-width="1.3"/>
               <!-- Knurled rotary height dial -->
               <circle cx="272" cy="191" r="4.2" fill="#1E201E" stroke="#FAF8F4" stroke-width="0.8"/>
-              <!-- Honed pale limestone countertop slab -->
-              <rect x="244" y="168" width="282" height="14" rx="1" fill="#EDEAE2" stroke="#2B2D2A" stroke-width="1.5"/>
+              <!-- Honed warm creamy-white marble / quartzite countertop slab -->
+              <rect x="244" y="168" width="282" height="14" rx="1" fill="#FBF8F1" stroke="#2B2D2A" stroke-width="1.5"/>
               <!-- Flush-inset end-grain Hinoki chopping block -->
               <rect x="312" y="167" width="116" height="10" rx="1" fill="#C8A578" stroke="#5A452D" stroke-width="1.1"/>
               <text x="370" y="160" text-anchor="middle" font-family="JetBrains Mono" font-size="8.5" fill="#5A452D">FLUSH END-GRAIN HINOKI DECK</text>
@@ -2133,12 +2264,12 @@
         </div>
       </div>
       <div class="mat-card">
-        <div class="mat-swatch" style="background: linear-gradient(135deg, #DED9CE 0%, #CFC9BC 48%, #DAD5C9 100%);">
-          <span class="mat-origin">NORDIC</span>
+        <div class="mat-swatch" style="background: linear-gradient(135deg, #FFFDF8 0%, #F7F2E7 48%, #FDFBF5 100%);">
+          <span class="mat-origin">ALL VERSIONS</span>
         </div>
         <div class="mat-body">
-          <div class="mat-name">Honed Jura Limestone</div>
-          <div class="mat-where">L-kitchen counters, full-height backsplash, integrated sink basin, and floating island slab.</div>
+          <div class="mat-name">Warm Creamy-White Marble / Quartzite</div>
+          <div class="mat-where">Honed Taj Mahal quartzite, Danby marble, or Calacatta Oro across L-counters and floating island — bright, luminous, and warm.</div>
         </div>
       </div>
       <div class="mat-card">
@@ -2289,23 +2420,112 @@
   });
 
   // =========================================================================
-  // 2. HERO GALLERY SWITCHER
+  // 2. 5-STYLE INTERIOR DESIGN EXPLORER & GALLERY SWITCHER
   // =========================================================================
+  const STYLES = {
+    nordic: {
+      label: '01 · Nordic-Japanese',
+      barA: 'linear-gradient(90deg, #E7DCCB, #D5D0C3)',
+      barB: 'linear-gradient(90deg, #9C7E5D, #6E5840)',
+      summary: '70% Scandinavian daylight + 30% Japanese quietude — luminous warm creamy-white honed Danby marble counters, soap-washed pale white oak, smooth acoustic limewash plaster ceiling with solid beams, and an Akari dining lantern.',
+      img: '/ideal-house/images/nordic-japanese.jpg',
+      tag: 'VERSION 01 · NORDIC-JAPANESE WARM MINIMALISM',
+      caption: 'Copenhagen meets Kyoto: luminous warm creamy-white honed Danby marble counters, handleless soap-washed white-oak millwork, smooth acoustic plaster ceiling with solid oak beams, matte-white square tile backsplash, and wraparound garden dining & lounge corners.',
+      counter: 'Honed Danby Vermont Marble (creamy warm-white, delicate honey veining)',
+      cabinets: 'Handleless soap-washed European white oak (solid flat fronts)',
+      walls: 'Matte warm-white square ceramic tiles + smooth acoustic limewash plaster',
+      lighting: 'Brushed brass tap, matte-black gimbal speakers & translucent Akari pendant'
+    },
+    british: {
+      label: '02 · British Tiled Craft',
+      barA: 'linear-gradient(90deg, #DDD8CA, #C7CEC4)',
+      barB: 'linear-gradient(90deg, #9E825E, #776042)',
+      summary: 'DeVOL & Plain English warmth filtered through Nordic clarity — bright warm creamy-white marble counters, matte-putty inset shaker cabinetry, full-height handmade cream & misty-sage ceramic tiles around a clean sink window, and Crittall-style garden glazing.',
+      img: '/ideal-house/images/british-tiled.jpg',
+      tag: 'VERSION 02 · BRITISH COUNTRY-MODERN TILED CRAFT',
+      caption: 'DeVOL meets Copenhagen: bright warm-white honed marble counters, handmade glossy ivory & pale-sage ceramic wall tiles framing a clean garden sink window (zero plates or slots), matte-putty inset shaker cabinetry, Belfast sink, pleated linen pendant, and Crittall garden windows.',
+      counter: 'Honed Warm-White Calacatta / Danby Marble (bright milky ivory)',
+      cabinets: 'Matte warm-putty inset shaker millwork with aged brass knobs & pulls',
+      walls: 'Handmade glossy ivory & pale-sage square zellige tiles (full height)',
+      lighting: 'Unlacquered brass bridge faucet, pleated linen pendant & matte-black gimbals'
+    },
+    california: {
+      label: '03 · California Warm Modern',
+      barA: 'linear-gradient(90deg, #DFC29B, #CEAE83)',
+      barB: 'linear-gradient(90deg, #B56E4D, #834B32)',
+      summary: 'Big Sur & Mill Valley golden light — luminous warm creamy-white Taj Mahal quartzite counters, honey-warm vertical-grain Douglas fir & white oak millwork, handmade warm-sand zellige backsplash, and ivory bouclé + cognac leather lounge warmth.',
+      img: '/ideal-house/images/california-warm-modern.jpg',
+      tag: 'VERSION 03 · CALIFORNIA WARM MODERN',
+      caption: 'Big Sur meets Mill Valley: bright warm creamy-white honed Taj Mahal quartzite countertops, honey-warm solid oak & Douglas fir cabinetry, handmade warm-sand zellige wall tiles, aged bronze hardware, ivory bouclé banquette, and sunlit California garden terrace.',
+      counter: 'Honed Taj Mahal Quartzite (luminous warm ivory-white, subtle gold veins)',
+      cabinets: 'Honey-warm vertical-grain Douglas fir & white oak solid flat millwork',
+      walls: 'Warm-cream handmade zellige tiles + sun-washed creamy limewash plaster',
+      lighting: 'Aged bronze fixtures, ceramic dome dining pendant & bronze-black gimbals'
+    },
+    parisian: {
+      label: '04 · Parisian-Italian Luxury',
+      barA: 'linear-gradient(90deg, #F4EFE3, #DDD1B8)',
+      barB: 'linear-gradient(90deg, #6E523C, #473324)',
+      summary: 'Joseph Dirand meets Milanese quiet luxury — bright warm creamy-white Calacatta Oro marble counters & full-height marble backsplash, rich warm walnut solid cabinetry, pale French oak herringbone floors, and sculptural alabaster lighting.',
+      img: '/ideal-house/images/parisian-italian.jpg',
+      tag: 'VERSION 04 · PARISIAN-ITALIAN QUIET LUXURY',
+      caption: 'Parisian calm meets Milanese warmth: luminous warm-white honed Calacatta Oro marble countertops and full-height slab backsplash, smoked-honey walnut cabinetry, subtle arched plaster hood, pale oak herringbone floors, curved ivory bouclé lounge, and carved alabaster pendant.',
+      counter: 'Honed Calacatta Oro Marble (bright creamy-white with soft amber-gold veins)',
+      cabinets: 'Smoked-honey European walnut flat cabinetry with elongated brass pulls',
+      walls: 'Full-height warm-white Calacatta Oro marble slab + smooth crisp plaster',
+      lighting: 'Carved white alabaster & brass pendant, brushed gold tap & dark-bronze gimbals'
+    },
+    mediterranean: {
+      label: '05 · Mediterranean Sun-Washed',
+      barA: 'linear-gradient(90deg, #EFE7D8, #DFD3BE)',
+      barB: 'linear-gradient(90deg, #C78E68, #9C6949)',
+      summary: 'Balearic villa serenity & Axel Vervoordt tactility — bright creamy-white honed alabaster limestone counters, hand-troweled sun-washed chalk plaster walls and sculptural hood, bleached solid oak joinery, and raw linen garden lounging.',
+      img: '/ideal-house/images/mediterranean-balearic.jpg',
+      tag: 'VERSION 05 · MEDITERRANEAN SUN-WASHED PAVILION',
+      caption: 'Mallorca meets Nordic clarity: creamy warm-white honed limestone countertops, hand-troweled chalk-white limewash walls and ceiling with pale timber beams, warm bleached solid oak cabinetry, handcrafted cream zellige tiles, terracotta accents, and airy linen garden lounge.',
+      counter: 'Honed Warm-White Alabaster Limestone / Creamy Marble (soft matte glow)',
+      cabinets: 'Sun-bleached solid white oak & weathered elm minimal cabinetry',
+      walls: 'Hand-troweled warm chalk limewash plaster + creamy artisanal square tiles',
+      lighting: 'Woven raw-linen dining shade, burnished bronze hardware & matte-black gimbals'
+    }
+  };
+
   const mainImg = document.getElementById('gallery-main-img');
   const capTag = document.getElementById('gallery-cap-tag');
   const capText = document.getElementById('gallery-cap-text');
 
-  document.querySelectorAll('.thumb-btn').forEach(btn => {
+  function selectDesignStyle(styleId) {
+    const s = STYLES[styleId];
+    if (!s) return;
+    document.querySelectorAll('.style-pill').forEach(p => {
+      const isAct = p.dataset.styleId === styleId;
+      p.classList.toggle('active', isAct);
+      p.setAttribute('aria-selected', isAct ? 'true' : 'false');
+    });
+    document.querySelectorAll('.thumb-btn').forEach(t => {
+      t.classList.toggle('active', t.dataset.styleId === styleId);
+    });
+    document.getElementById('active-style-label').textContent = s.label;
+    document.getElementById('ratio-bar-a').style.background = s.barA;
+    document.getElementById('ratio-bar-b').style.background = s.barB;
+    document.getElementById('active-style-summary').textContent = s.summary;
+    document.getElementById('spec-counter').textContent = s.counter;
+    document.getElementById('spec-cabinets').textContent = s.cabinets;
+    document.getElementById('spec-walls').textContent = s.walls;
+    document.getElementById('spec-lighting').textContent = s.lighting;
+
+    mainImg.style.opacity = '0.28';
+    setTimeout(() => {
+      mainImg.src = s.img;
+      capTag.textContent = s.tag;
+      capText.textContent = s.caption;
+      mainImg.style.opacity = '1';
+    }, 130);
+  }
+
+  document.querySelectorAll('.style-pill, .thumb-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.thumb-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      mainImg.style.opacity = '0.3';
-      setTimeout(() => {
-        mainImg.src = btn.dataset.img;
-        capTag.textContent = btn.dataset.tag;
-        capText.textContent = btn.dataset.text;
-        mainImg.style.opacity = '1';
-      }, 140);
+      if (btn.dataset.styleId) selectDesignStyle(btn.dataset.styleId);
     });
   });
 

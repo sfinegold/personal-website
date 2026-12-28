@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Deep Sumi-ink architectural tile background (pops in both light & dark tabs) -->
+  <rect width="64" height="64" rx="14" fill="#1E201E"/>
+  <!-- Wraparound garden glazing corner (top & right) -->
+  <path d="M 16 14 H 50 V 42" fill="none" stroke="#7FB0C8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 90-degree L-shaped kitchen (left cleaning leg + bottom cooking leg) in warm creamy white -->
+  <path d="M 15 24 V 49 H 46" fill="none" stroke="#FAF7F0" stroke-width="6.5" stroke-linecap="square" stroke-linejoin="miter"/>
+  <!-- Adjustable-height island nestled inside the 90° L pocket in warm Hinoki oak -->
+  <rect x="27" y="29" width="15" height="9" rx="2" fill="#D5B58B"/>
+</svg>
