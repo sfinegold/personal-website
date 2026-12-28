@@ -87,10 +87,6 @@ test('eventsOf builds playback timeline from chord list and merges tied bars in 
   const realEvents = eventsOf(res.segments, realScore, true);
   assert.ok(realEvents.length > 0);
   for (let i = 1; i < realEvents.length; i += 1) assert.ok(realEvents[i].start >= realEvents[i - 1].start);
-
-  const noteEvents = noteEventsOf(res.notes, realScore, true);
-  assert.ok(noteEvents.length > 0);
-  for (let i = 1; i < noteEvents.length; i += 1) assert.ok(noteEvents[i].start >= noteEvents[i - 1].start);
 });
 
 test('createSynth schedules and stops notes and chords cleanly', () => {
@@ -360,30 +356,20 @@ test('app.js wires keyboard A/Q rows and Play chords controls end-to-end', () =>
             { start: 0, end: 2, root: 0, quality: '', bass: 0, tones: [0, 4, 7] },
             { start: 2, end: 4, root: 7, quality: '', bass: 7, tones: [7, 11, 2] },
           ],
-          notes: [
-            { start: 0, end: 1, midi: 76, name: 'E', octave: 5, label: 'E5' },
-            { start: 1, end: 2, midi: 79, name: 'G', octave: 5, label: 'G5' },
-            { start: 2, end: 4, midi: 74, name: 'D', octave: 5, label: 'D5' },
-          ],
         },
       },
     });
     assert.strictEqual(byId.playChords.hidden, false);
-    assert.strictEqual(byId.playChords.textContent, 'Play score');
-    assert.strictEqual(byId.notes.children.length, 2); // grouped under C and G
+    assert.strictEqual(byId.playChords.textContent, 'Play chords');
 
     const beforeNotes = noteLog.length;
     byId.playChords.dispatch('click');
     assert.strictEqual(byId.playChords.textContent, 'Pause');
-    assert.ok(noteLog.length > beforeNotes, 'Play score should trigger synthesized notes and chords');
+    assert.ok(noteLog.length > beforeNotes, 'Play chords should trigger synthesized chord notes');
 
-    // Pause playback, switch to Chords tab -> Play chords, switch to Notes tab -> Play notes
+    // Pause chord playback
     byId.playChords.dispatch('click');
-    assert.strictEqual(byId.playChords.textContent, 'Play score');
-    byId.showList.dispatch('click');
     assert.strictEqual(byId.playChords.textContent, 'Play chords');
-    byId.showNotes.dispatch('click');
-    assert.strictEqual(byId.playChords.textContent, 'Play notes');
 
     // Clear cancels idle/playback timers cleanly
     byId.clear.dispatch('click');

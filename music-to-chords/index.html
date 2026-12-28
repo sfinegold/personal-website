@@ -174,10 +174,6 @@
   .keys .on{background:var(--lit);color:#fff;box-shadow:inset 0 -2px 0 rgba(0,0,0,.16)}
   .minor .keys .on{color:var(--ink)}
   .keys .b.on{box-shadow:0 0 0 1.5px #fff,0 2px 4px rgba(10,9,22,.28)}
-  .keys .melody:not(.held){box-shadow:inset 0 4px 0 var(--ink),inset 0 -2px 0 rgba(0,0,0,.16)}
-  .keys .w.melody:not(.on):not(.held){background:#dcdaf6;color:var(--ink)}
-  .keys .b.melody:not(.on):not(.held){background:#5148d8;color:#fff;box-shadow:0 0 0 1.5px #fff}
-  .minor .keys .melody:not(.held){box-shadow:inset 0 4px 0 #fff,inset 0 -2px 0 rgba(0,0,0,.16)}
   .keys .held{background:var(--lit);color:#fff;transform:translateY(2px);box-shadow:inset 0 0 0 2px var(--ink)}
   .minor .keys .held{color:var(--ink);box-shadow:inset 0 0 0 2px #fff}
   .keys .b.held{box-shadow:0 0 0 1.5px #fff,inset 0 0 0 1.5px var(--ink)}
@@ -381,51 +377,6 @@
   .chords .at button{box-shadow:0 0 0 2px var(--sheet),0 0 0 4.5px var(--ink)}
   .chords button:disabled{cursor:default}
 
-  /* Transcribed notes grouped by chord */
-  .notes-list{list-style:none;display:flex;flex-direction:column;gap:8px}
-  .note-group{
-    display:flex;
-    align-items:flex-start;
-    gap:10px;
-    background:var(--surface);
-    border:1px solid var(--line);
-    border-radius:10px;
-    padding:8px 10px;
-    box-shadow:0 1px 3px rgba(23,22,43,.03);
-  }
-  .note-chord{
-    flex:none;
-    min-width:58px;
-    height:36px;
-    padding:0 10px;
-    border:0;
-    border-radius:7px;
-    background:var(--bg,var(--subtle));
-    color:var(--fg,var(--ink));
-    font-weight:700;
-    font-size:1rem;
-    font-stretch:86%;
-    box-shadow:inset 0 0 0 1px rgba(23,22,43,.09);
-  }
-  .note-chord:disabled{cursor:default}
-  .note-pills{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding-top:1px}
-  .note-pill{
-    height:34px;
-    min-width:42px;
-    padding:0 9px;
-    border:1px solid var(--line);
-    border-radius:7px;
-    background:var(--sheet);
-    color:var(--ink);
-    font-weight:650;
-    font-size:.9375rem;
-    font-variant-numeric:tabular-nums;
-    transition:background-color .1s,border-color .1s,transform .06s;
-  }
-  .note-pill:hover:not(:disabled){background:var(--subtle);border-color:var(--line-strong)}
-  .note-pill.at{background:var(--ink);border-color:var(--ink);color:#fff;box-shadow:0 1px 4px rgba(23,22,43,.22)}
-  .note-pill:disabled{cursor:default}
-
   /* Bottom action bar */
   .controls{
     position:sticky;
@@ -498,13 +449,12 @@
 <main>
   <div class="bar" id="bar" hidden>
     <span class="key" id="key"></span>
-    <span class="views" id="views" hidden><button id="showSheet" aria-pressed="true">Sheet music</button><button id="showList" aria-pressed="false">Chords</button><button id="showNotes" aria-pressed="false">Notes</button></span>
+    <span class="views" id="views" hidden><button id="showSheet" aria-pressed="true">Sheet music</button><button id="showList" aria-pressed="false">Chords</button></span>
     <span id="timing" hidden>
       <select id="speed" aria-label="Tempo"></select>
       <select id="meterSelect" aria-label="Time signature"><option value="4">4/4 time</option><option value="3">3/4 time</option></select>
       <select id="shift" aria-label="Move the bar lines"></select>
     </span>
-    <label id="melodyWrap" hidden><input type="checkbox" id="showMelody" checked> Melody</label>
     <label><input type="checkbox" id="simple"> Simple chords</label>
     <span class="bar-actions">
       <button id="copy">Copy</button>
@@ -513,13 +463,12 @@
   </div>
   <p class="note" id="note" hidden></p>
   <label class="dropzone" id="dropzone" for="file">
-    <strong>Upload an audio file to transcribe</strong>
-    <span>Drop an MP3, M4A, WAV, FLAC, or OGG file here — or click below to choose a file and extract its notes and chords.</span>
+    <strong>Upload an audio file to find its chords</strong>
+    <span>Drop an MP3, M4A, WAV, FLAC, or OGG file here — or click below to choose a file.</span>
     <span class="dz-btn">Choose audio file</span>
   </label>
   <div class="bar" id="cleared" hidden><span>Cleared</span><button id="undo">Undo</button></div>
   <ol class="chords" id="chords"></ol>
-  <ol class="notes-list" id="notes" hidden></ol>
   <div class="sheet" id="sheet" hidden></div>
 </main>
 
@@ -537,7 +486,6 @@
 <script src="/music-to-chords/chords.js"></script>
 <script src="/music-to-chords/sheet.js"></script>
 <script src="/music-to-chords/piano.js"></script>
-<script src="/music-to-chords/transcribe.js"></script>
 <script src="/music-to-chords/app.js"></script>
 </body>
 </html>
