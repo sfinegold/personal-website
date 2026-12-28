@@ -514,6 +514,95 @@
     color: var(--ink);
   }
 
+  /* Multi-Angle Walkthrough Gallery */
+  .angles-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .angle-geo-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.9rem;
+  }
+  .geo-badge {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.3rem 0.65rem;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    color: var(--ink-soft);
+  }
+  .geo-badge strong { color: var(--ink); font-weight: 500; }
+  .angles-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+  }
+  .angles-thumbs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .angles-grid-view {
+    display: none;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.25rem;
+  }
+  .angles-grid-view.active { display: grid; }
+  .angles-card.hidden { display: none; }
+  .angle-tile {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .angle-tile:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+  .angle-tile img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    display: block;
+  }
+  .angle-tile-body {
+    padding: 0.95rem 1.15rem;
+  }
+  .angle-tile-num {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fjord);
+  }
+  .angle-tile-title {
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-weight: 500;
+    color: var(--ink);
+    margin: 0.15rem 0 0.3rem;
+  }
+  .angle-tile-desc {
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+    line-height: 1.48;
+  }
+
   /* Metrics Strip */
   .metrics-strip {
     display: grid;
@@ -1241,8 +1330,8 @@
     .hero-header { grid-template-columns: 1fr; gap: 1.25rem; }
     .style-spec-strip { grid-template-columns: repeat(2, 1fr); }
     .style-spec-cell { border-bottom: 1px solid var(--line); }
-    .gallery-thumbs { grid-template-columns: repeat(2, 1fr); }
-    .gallery-thumbs .thumb-btn { border-bottom: 1px solid var(--line); }
+    .gallery-thumbs, .angles-thumbs { grid-template-columns: repeat(2, 1fr); }
+    .gallery-thumbs .thumb-btn, .angles-thumbs .thumb-btn { border-bottom: 1px solid var(--line); }
     .bp-workspace { grid-template-columns: 1fr; }
     .bp-inspector { border-left: none; border-top: 1px solid var(--line); }
     .island-grid { grid-template-columns: 1fr; }
@@ -1255,7 +1344,7 @@
     .nav-links { display: none; }
     .style-spec-strip { grid-template-columns: 1fr; }
     .style-spec-cell { border-right: none; }
-    .gallery-thumbs { grid-template-columns: 1fr; }
+    .gallery-thumbs, .angles-thumbs, .angles-grid-view { grid-template-columns: 1fr; }
     .thumb-btn { border-right: none; border-bottom: 1px solid var(--line); }
     .thumb-btn:last-child { border-bottom: none; }
     .metrics-strip { grid-template-columns: repeat(2, 1fr); }
@@ -1283,12 +1372,13 @@
       <span class="brand-title">Ideal House / Kitchen 01</span>
     </div>
     <nav class="nav-links">
-      <a href="#overview">Overview</a>
+      <a href="#overview">Styles</a>
+      <a href="#angles">4 Angles</a>
       <a href="#blueprint">Blueprint</a>
       <a href="#island">Adjustable Island</a>
       <a href="#workflow">90° L-Layout</a>
       <a href="#acoustics">Acoustics</a>
-      <a href="#materials">Materials & Specs</a>
+      <a href="#materials">Specs</a>
     </nav>
     <div class="unit-toggle" role="group" aria-label="Measurement units">
       <button class="unit-btn active" data-unit="imperial">FT / IN</button>
@@ -1432,6 +1522,109 @@
         <div class="metric-label">Acoustic Matrix</div>
         <div class="metric-val">4.1 Gimbal</div>
         <div class="metric-sub">360° pan · 60° tilt + acoustic plaster</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MULTI-ANGLE ARCHITECTURAL WALKTHROUGH (EXACT 90° L + PARALLEL ISLAND) -->
+  <section id="angles" class="section">
+    <div class="angles-header">
+      <div>
+        <div class="eyebrow">Sheet A-100 · Multi-Angle 3D Walkthrough</div>
+        <h2>Four Camera Angles · Exact 90° L Geometry</h2>
+        <p class="lead">
+          Rotating around the exact same Nordic-Japanese room to show how the spatial choreography works from every vantage point: the adjustable-height island sits <strong>strictly parallel</strong> to the straight cooking wall (integrated fridge, stacked wall ovens, and flush induction stove in one line), while the undermount sink and integrated dishwasher occupy the perpendicular 90° segment.
+        </p>
+        <div class="angle-geo-badges">
+          <span class="geo-badge"><strong>Island ∥ Cooking Line</strong> (Ovens + Stove in 1 Row)</span>
+          <span class="geo-badge"><strong>90° Cleaning Leg</strong> (Sink + Dishwasher Only)</span>
+          <span class="geo-badge"><strong>Warm-White Marble</strong> · Zero Slots · Zero Plates Above Sink</span>
+        </div>
+      </div>
+      <div class="unit-toggle" role="group" aria-label="Multi-angle view mode">
+        <button class="unit-btn active" id="angles-mode-single">SINGLE VIEW</button>
+        <button class="unit-btn" id="angles-mode-grid">2×2 GRID</button>
+      </div>
+    </div>
+
+    <!-- Interactive Single-Stage View -->
+    <div class="angles-card" id="angles-single-card">
+      <div class="gallery-stage">
+        <img id="angle-main-img" src="/ideal-house/images/angle-overview.jpg" alt="Angle 01: Full Pavilion Overview showing parallel island, stove and ovens in one line, and perpendicular sink and dishwasher">
+        <div class="gallery-caption-bar">
+          <div class="gallery-caption">
+            <div class="gallery-caption-tag" id="angle-cap-tag">ANGLE 01 · PAVILION OVERVIEW (ENTRY LOOKING IN)</div>
+            <div class="gallery-caption-text" id="angle-cap-text">
+              Full room choreography: left straight wall aligns integrated oak fridge, stacked matte-black ovens, and flush induction cooktop + plaster hood in one line; the adjustable warm-white marble island runs strictly parallel; the perpendicular 90° back wall holds the sink, dishwasher, and tiled garden window leading into the dining banquette &amp; lounge.
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="angles-thumbs">
+        <button class="thumb-btn active" data-angle-id="overview">
+          <img class="thumb-img" src="/ideal-house/images/angle-overview.jpg" alt="Angle 01 Pavilion Overview">
+          <div class="thumb-meta">
+            <span class="thumb-num">ANGLE 01 / ENTRY</span>
+            <span class="thumb-title">Pavilion Overview</span>
+          </div>
+        </button>
+        <button class="thumb-btn" data-angle-id="broadside">
+          <img class="thumb-img" src="/ideal-house/images/angle-broadside.jpg" alt="Angle 02 Lounge Broadside">
+          <div class="thumb-meta">
+            <span class="thumb-num">ANGLE 02 / LOUNGE</span>
+            <span class="thumb-title">Parallel Cooking Line</span>
+          </div>
+        </button>
+        <button class="thumb-btn" data-angle-id="dining">
+          <img class="thumb-img" src="/ideal-house/images/angle-dining-back.jpg" alt="Angle 03 From Dining Corner">
+          <div class="thumb-meta">
+            <span class="thumb-num">ANGLE 03 / DINING</span>
+            <span class="thumb-title">Sink Leg → 90° Corner</span>
+          </div>
+        </button>
+        <button class="thumb-btn" data-angle-id="chef">
+          <img class="thumb-img" src="/ideal-house/images/angle-chef-aisle.jpg" alt="Angle 04 Chef Aisle POV">
+          <div class="thumb-meta">
+            <span class="thumb-num">ANGLE 04 / CHEF POV</span>
+            <span class="thumb-title">48" Cooking Aisle</span>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2x2 Contact Sheet Comparison Grid -->
+    <div class="angles-grid-view" id="angles-grid-view">
+      <div class="angle-tile" data-open-angle="overview">
+        <img src="/ideal-house/images/angle-overview.jpg" alt="Angle 01 Pavilion Overview">
+        <div class="angle-tile-body">
+          <div class="angle-tile-num">ANGLE 01 · ENTRY LOOKING IN</div>
+          <div class="angle-tile-title">Full Pavilion Overview</div>
+          <p class="angle-tile-desc">Left wall aligns fridge, stacked wall ovens &amp; induction stove in one straight line parallel to the adjustable island; perpendicular 90° wall carries sink, dishwasher &amp; tiled garden window into the dining corner.</p>
+        </div>
+      </div>
+      <div class="angle-tile" data-open-angle="broadside">
+        <img src="/ideal-house/images/angle-broadside.jpg" alt="Angle 02 Lounge Broadside">
+        <div class="angle-tile-body">
+          <div class="angle-tile-num">ANGLE 02 · LOUNGE BROADSIDE</div>
+          <div class="angle-tile-title">Parallel Island &amp; Straight Cooking Line</div>
+          <p class="angle-tile-desc">Looking straight across the broad side of the elevated warm-white marble island (brass rotary dial &amp; bronze lift collar) directly at the fridge + stacked ovens + induction line, with the 90° sink &amp; dishwasher leg returning on the right.</p>
+        </div>
+      </div>
+      <div class="angle-tile" data-open-angle="dining">
+        <img src="/ideal-house/images/angle-dining-back.jpg" alt="Angle 03 From Dining Corner">
+        <div class="angle-tile-body">
+          <div class="angle-tile-num">ANGLE 03 · FROM DINING BANQUETTE</div>
+          <div class="angle-tile-title">Sink &amp; Dishwasher Wall Looking Back</div>
+          <p class="angle-tile-desc">Right foreground shows everyday dish drawers, integrated dishwasher, and undermount sink under handmade warm-white tiles turning 90° into the dead-straight cooking wall, with the parallel island &amp; backyard glass doors on the left.</p>
+        </div>
+      </div>
+      <div class="angle-tile" data-open-angle="chef">
+        <img src="/ideal-house/images/angle-chef-aisle.jpg" alt="Angle 04 Chef Cooking Aisle POV">
+        <div class="angle-tile-body">
+          <div class="angle-tile-num">ANGLE 04 · CHEF'S COOKING AISLE</div>
+          <div class="angle-tile-title">Between Ovens, Stove &amp; Chopping Island</div>
+          <p class="angle-tile-desc">Standing in the 48" working aisle right beside the stacked matte-black ovens and flush induction stove on the left, with the parallel chopping island (Hinoki board &amp; herbs) opening straight to the sink window, dining nook, and garden lounge.</p>
+        </div>
       </div>
     </div>
   </section>
@@ -2502,7 +2695,7 @@
       p.classList.toggle('active', isAct);
       p.setAttribute('aria-selected', isAct ? 'true' : 'false');
     });
-    document.querySelectorAll('.thumb-btn').forEach(t => {
+    document.querySelectorAll('.gallery-thumbs .thumb-btn').forEach(t => {
       t.classList.toggle('active', t.dataset.styleId === styleId);
     });
     document.getElementById('active-style-label').textContent = s.label;
@@ -2528,6 +2721,75 @@
       if (btn.dataset.styleId) selectDesignStyle(btn.dataset.styleId);
     });
   });
+
+  // =========================================================================
+  // 2B. MULTI-ANGLE WALKTHROUGH SWITCHER (SINGLE VIEW <-> 2x2 GRID)
+  // =========================================================================
+  const ANGLES = {
+    overview: {
+      img: '/ideal-house/images/angle-overview.jpg',
+      tag: 'ANGLE 01 · PAVILION OVERVIEW (ENTRY LOOKING IN)',
+      text: 'Full room choreography: left straight wall aligns integrated oak fridge, stacked matte-black ovens, and flush induction cooktop + plaster hood in one line; the adjustable warm-white marble island runs strictly parallel; the perpendicular 90° back wall holds the sink, dishwasher, and tiled garden window leading into the dining banquette & lounge.'
+    },
+    broadside: {
+      img: '/ideal-house/images/angle-broadside.jpg',
+      tag: 'ANGLE 02 · LOUNGE BROADSIDE (PARALLEL COOKING LINE)',
+      text: 'Rotated ~40° from the lounge nook: look straight across the long face of the elevated adjustable-height island (brass rotary dial, bronze lift collar, and warm creamy-white marble slab) directly into the straight fridge + stacked ovens + induction stove wall, with the 90° sink & dishwasher segment returning cleanly on the right.'
+    },
+    dining: {
+      img: '/ideal-house/images/angle-dining-back.jpg',
+      tag: 'ANGLE 03 · FROM DINING BANQUETTE LOOKING BACK',
+      text: 'Standing beside the corner oak banquette: the right wall runs dish drawers → integrated dishwasher → undermount sink beneath handmade warm-white tiles and a garden window, meeting the dead-straight induction stove + stacked wall ovens + fridge wall at 90°, with the strictly parallel island and garden sliders on the left.'
+    },
+    chef: {
+      img: '/ideal-house/images/angle-chef-aisle.jpg',
+      tag: 'ANGLE 04 · CHEF\'S 48" COOKING AISLE POV',
+      text: 'Working perspective right beside the stacked matte-black ovens and flush induction cooktop on the left: the parallel adjustable-height island (Hinoki chopping block, herbs, brass dial) sits one pivot away across a 48" aisle, looking out to the 90° tiled sink window, Akari-lit dining corner, and sunlit garden lounge.'
+    }
+  };
+
+  const angleMainImg = document.getElementById('angle-main-img');
+  const angleCapTag = document.getElementById('angle-cap-tag');
+  const angleCapText = document.getElementById('angle-cap-text');
+  const anglesSingleCard = document.getElementById('angles-single-card');
+  const anglesGridView = document.getElementById('angles-grid-view');
+  const anglesModeSingle = document.getElementById('angles-mode-single');
+  const anglesModeGrid = document.getElementById('angles-mode-grid');
+
+  function selectAngle(angleId) {
+    const a = ANGLES[angleId];
+    if (!a) return;
+    document.querySelectorAll('[data-angle-id]').forEach(b => {
+      b.classList.toggle('active', b.dataset.angleId === angleId);
+    });
+    angleMainImg.style.opacity = '0.28';
+    setTimeout(() => {
+      angleMainImg.src = a.img;
+      angleCapTag.textContent = a.tag;
+      angleCapText.textContent = a.text;
+      angleMainImg.style.opacity = '1';
+    }, 120);
+  }
+
+  function setAnglesLayout(mode) {
+    const isGrid = mode === 'grid';
+    anglesSingleCard.classList.toggle('hidden', isGrid);
+    anglesGridView.classList.toggle('active', isGrid);
+    anglesModeSingle.classList.toggle('active', !isGrid);
+    anglesModeGrid.classList.toggle('active', isGrid);
+  }
+
+  document.querySelectorAll('[data-angle-id]').forEach(btn => {
+    btn.addEventListener('click', () => selectAngle(btn.dataset.angleId));
+  });
+  document.querySelectorAll('[data-open-angle]').forEach(tile => {
+    tile.addEventListener('click', () => {
+      selectAngle(tile.dataset.openAngle);
+      setAnglesLayout('single');
+    });
+  });
+  anglesModeSingle.addEventListener('click', () => setAnglesLayout('single'));
+  anglesModeGrid.addEventListener('click', () => setAnglesLayout('grid'));
 
   // =========================================================================
   // 3. INTERACTIVE BLUEPRINT: LAYERS, SHEET THEME & DAYLIGHT
