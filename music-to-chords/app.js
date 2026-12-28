@@ -417,7 +417,7 @@
     title = `Recording, ${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}`;
     audio.pause(); if (audio.src) { URL.revokeObjectURL(audio.src); audio.removeAttribute('src'); }
     drawList(); $('note').hidden = true; $('clock').textContent = '';
-    if (!worker) { worker = new Worker('/music-to-chords/worker.js'); worker.onmessage = onResult; worker.onerror = () => { worker = null; stopInput(); fail('Something went wrong. Reload the page and try again.'); }; }
+    if (!worker) { worker = new Worker('/music-to-chords/worker.js?v=5'); worker.onmessage = onResult; worker.onerror = () => { worker = null; stopInput(); fail('Something went wrong. Reload the page and try again.'); }; }
     worker.postMessage({ type: 'start', job, sampleRate });
   }
   function onResult({ data }) {
@@ -535,7 +535,7 @@
         for (let i = 0; i < maxSamples; i += 1) mono[i] += x[i] / sound.numberOfChannels;
       }
       if (!worker) {
-        worker = new Worker('/music-to-chords/worker.js');
+        worker = new Worker('/music-to-chords/worker.js?v=5');
         worker.onmessage = onResult;
         worker.onerror = () => { worker = null; stopInput(); fail('Something went wrong. Reload the page and try again.'); };
       }

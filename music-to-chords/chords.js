@@ -254,7 +254,7 @@
           const place = changes.map((c) => beatAt(times, period, c));
           for (const x of place) fit += 1 - 4 * Math.abs(x - Math.round(x));
           fit /= place.length;
-          for (const m of [3, 4]) for (let o = 0; o < m; o += 1) bars = Math.max(bars, place.filter((x) => ((Math.round(x) - o) % m + m) % m === 0).length / place.length * (m === 3 ? .9 : 1));
+          for (const m of [3, 4]) for (let o = 0; o < m; o += 1) bars = Math.max(bars, place.filter((x) => ((Math.round(x) - o) % m + m) % m === 0).length / place.length * (m === 3 ? .75 : 1));
         }
         const score = v * (1 + fit + 1.5 * bars);
         if (!best || score > best.score) best = { times, period, score };
@@ -334,6 +334,30 @@
           const sum = new Float32Array(12); for (let t = from; t < to; t += 1) for (let p = 0; p < 12; p += 1) sum[p] += low[t][p];
           let b = 0; for (let p = 1; p < 12; p += 1) if (sum[p] > sum[b]) b = p;
           if (s.tones.includes(b) && sum[b] > .5 * (to - from) && sum[b] > 1.3 * sum[s.root]) seg.bass = b;
+        }
+        if (s) {
+          // Estimate the chord's actual octave from active chord-tone energies (C2..C6).
+          let wSum = 0, mSum = 0;
+          for (let t = from; t < to; t += 1) {
+            const a = active[t];
+            for (let n = 0; n < NOTES; n += 1) {
+              const m = LOW + n;
+              if (m < 36 || m > 84 || !s.tones.includes(m % 12)) continue;
+              const v = a[n] * (m >= 45 ? 1 : .35);
+              if (v > 0) { wSum += v; mSum += v * m; }
+            }
+          }
+          if (wSum > 0) {
+            const center = mSum / wSum, bassPc = seg.bass >= 0 ? seg.bass : seg.root;
+            let bestLow = 60 + bassPc, bestDist = 1e9;
+            for (let oct = 2; oct <= 5; oct += 1) {
+              const cand = (oct + 1) * 12 + bassPc;
+              if (cand < 36 || cand > 72) continue;
+              const dist = Math.abs((cand + 4) - center);
+              if (dist < bestDist) { bestDist = dist; bestLow = cand; }
+            }
+            seg.low = bestLow;
+          }
         }
         return seg;
       });
@@ -448,10 +472,14 @@
     }
     if (!events.length) return null;
     // Bar lines go where chords change most, and long chords count more.
+    // Default strongly to 4/4 unless 3/4 has clear, consistent waltz alignment.
     let best = null;
     for (const meter of options.meter ? [options.meter] : [4, 3]) for (let o = 0; o < meter; o += 1) {
       let v = 0, all = 0; events.forEach((e, i) => { const w = Math.min(4, e.to - e.from) * (i ? 1 : 1.5); all += w; if (((e.from - o) % meter + meter) % meter === 0) v += w; });
-      v = v / all * (meter === 3 ? .85 : 1); if (!best || v > best.v + 1e-6) best = { v, meter, o };
+      const raw = all ? v / all : 0;
+      if (!options.meter && meter === 3 && (events.length < 4 || raw < .65)) continue;
+      const weighted = raw * (meter === 3 ? .68 : 1);
+      if (!best || weighted > best.v + 1e-6) best = { v: weighted, meter, o };
     }
     const { meter } = best, offset = best.o + (options.shift || 0);
     // The ring of the last chord does not need a bar of its own.

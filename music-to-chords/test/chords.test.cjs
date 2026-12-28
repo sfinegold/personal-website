@@ -34,3 +34,36 @@ test('notes are spelled for their chord', () => {
   assert.deepStrictEqual(spell({ root: 9, tones: [9, 1, 4, 7] }, { root: 2, mode: 'minor' }), ['A', 'C♯', 'E', 'G']);
   assert.deepStrictEqual(spell({ root: 3, tones: [3, 6, 10] }, { root: 7, mode: 'minor' }), ['E♭', 'G♭', 'B♭']);
 });
+test('detects chord octave from the recording and defaults ambiguous meter to 4/4', () => {
+  const { notate } = require('../chords.js');
+  const { voiceChord } = require('../piano.js');
+  const sr = 22050;
+  const makeTriad = (lowMidi) => {
+    const x = new Float32Array(sr * 3);
+    for (const m of [lowMidi, lowMidi + 4, lowMidi + 7]) {
+      const f = 440 * 2 ** ((m - 69) / 12);
+      for (let i = 0; i < x.length; i += 1) {
+        x[i] += (.25 * Math.sin(2 * Math.PI * f * i / sr) + .12 * Math.sin(4 * Math.PI * f * i / sr)) * Math.exp(-i / (sr * 3));
+      }
+    }
+    return x;
+  };
+  for (const expectedLow of [48, 60, 72]) {
+    const r = analyze(makeTriad(expectedLow), sr);
+    const seg = r.segments.find((s) => s.root >= 0);
+    assert.ok(seg, `Expected chord for MIDI ${expectedLow}`);
+    assert.strictEqual(seg.low, expectedLow);
+    assert.strictEqual(voiceChord(seg).upper[0], expectedLow);
+  }
+  // Irregular/short 4/4 changes should default to 4/4, not 3/4.
+  const ambig = {
+    beats: Array.from({ length: 16 }, (_, i) => i * .5),
+    period: .5,
+  };
+  const segs = [
+    { start: 0, end: 1.5, root: 9, quality: 'm7', bass: 9, tones: [9, 0, 4, 7] },
+    { start: 1.5, end: 3.5, root: 4, quality: 'm', bass: 4, tones: [4, 7, 11] },
+    { start: 3.5, end: 5.5, root: 9, quality: 'm', bass: 9, tones: [9, 0, 4] },
+  ];
+  assert.strictEqual(notate(ambig, segs).meter, 4);
+});

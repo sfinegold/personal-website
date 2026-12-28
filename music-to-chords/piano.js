@@ -73,12 +73,12 @@
     return best ? { root: best.root, quality: best.quality, bass: best.bass, tones: best.tones } : null;
   }
 
-  /** Voices a chord segment: bass note in C3..B3 plus chord tones from middle C up. */
+  /** Voices a chord segment in the recording's detected octave (falling back to middle C up). */
   function voiceChord(seg, baseMidi = 60) {
     if (!seg || seg.root < 0 || !seg.tones || !seg.tones.length) return { bass: null, upper: [], all: [] };
-    const low = baseMidi + (seg.bass >= 0 ? seg.bass : seg.root);
+    const low = typeof seg.low === 'number' ? seg.low : baseMidi + (seg.bass >= 0 ? seg.bass : seg.root);
     const upper = seg.tones.map((t) => low + (t - low + 120) % 12).sort((a, b) => a - b);
-    const bass = low - 12 >= 36 ? low - 12 : null;
+    const bass = low >= 52 ? low - 12 : null;
     return { bass, upper, all: bass !== null ? [bass, ...upper] : [...upper] };
   }
 

@@ -1,5 +1,5 @@
 /* Keeps the detector off the page's own thread. */
-importScripts('/music-to-chords/chords.js');
+importScripts('/music-to-chords/chords.js?v=5');
 let analyzer = null, due = 0, job = 0;
 
 function send(type) { postMessage({ type, job, result: analyzer.result() }); }

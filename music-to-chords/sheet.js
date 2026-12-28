@@ -12,9 +12,9 @@ const Sheet = (function () {
   const plain = (name) => name.replace(/♯/g, '#').replace(/♭/g, 'b');
   const LENGTH = { 1: ['q', 0], 2: ['h', 0], 3: ['h', 1], 4: ['w', 0] };
 
-  // The same keys as on the piano picture: lowest note first, from middle C up.
+  // Chord keys in the recording's octave (falling back to middle C up).
   function keysOf(seg, key) {
-    const low = 60 + (seg.bass >= 0 ? seg.bass : seg.root), names = ChordDetector.spell(seg, key);
+    const low = typeof seg.low === 'number' ? seg.low : 60 + (seg.bass >= 0 ? seg.bass : seg.root), names = ChordDetector.spell(seg, key);
     return seg.tones.map((t, i) => ({ midi: low + (t - low + 120) % 12, name: plain(names[i]) })).sort((a, b) => a.midi - b.midi)
       .map(({ midi, name }) => {
         const shift = name.slice(1).split('').reduce((n, c) => n + (c === '#' ? 1 : -1), 0);
@@ -22,9 +22,18 @@ const Sheet = (function () {
       });
   }
 
+  function pickClef(score) {
+    const lows = [];
+    for (const b of score.bars) for (const p of b.parts) if (p.seg && typeof p.seg.low === 'number') lows.push(p.seg.low);
+    if (!lows.length) return 'treble';
+    lows.sort((a, b) => a - b);
+    return lows[lows.length >> 1] < 52 ? 'bass' : 'treble';
+  }
+
   /** Returns one { box, start, end, seg } for each chord or rest, in order. */
   function draw(host, score, key, width = host.clientWidth) {
     const V = Vex.Flow, perLine = width < 560 ? 2 : width < 860 ? 4 : 5, side = 14, H = 168, TOP = 44;
+    const clef = pickClef(score), restKey = clef === 'bass' ? 'd/3' : 'b/4';
     const keyName = plain(ChordDetector.noteNames(key)[key.root]) + (key.mode === 'minor' ? 'm' : '');
     host.textContent = ''; const out = []; let before = null;
     for (let i = 0; i < score.bars.length; i += perLine) {
@@ -32,7 +41,7 @@ const Sheet = (function () {
       const renderer = new V.Renderer(line, V.Renderer.Backends.SVG); renderer.resize(width, H);
       const ctx = renderer.getContext(), svg = line.querySelector('svg'); svg.setAttribute('viewBox', `0 0 ${width} ${H}`);
       const bars = score.bars.slice(i, i + perLine), first = new V.Stave(side, TOP, 100);
-      first.addClef('treble').addKeySignature(keyName); if (!i) first.addTimeSignature(`${score.meter}/4`);
+      first.addClef(clef).addKeySignature(keyName); if (!i) first.addTimeSignature(`${score.meter}/4`);
       first.setNoteStartX(first.getNoteStartX() + 8);
       // Bars with more chords are wider.
       const weight = (bar) => 1 + .5 * (bar.parts.length - 1), missing = perLine - bars.length;
@@ -43,7 +52,7 @@ const Sheet = (function () {
         stave.setContext(ctx).draw();
         const notes = bar.parts.map((p) => {
           const [duration, dots] = LENGTH[p.beats];
-          const n = new V.StaveNote(p.seg ? { keys: keysOf(p.seg, key), duration, dots, auto_stem: true } : { keys: ['b/4'], duration: `${duration}r`, dots });
+          const n = new V.StaveNote(p.seg ? { clef, keys: keysOf(p.seg, key), duration, dots, auto_stem: true } : { clef, keys: [restKey], duration: `${duration}r`, dots });
           if (dots) V.Dot.buildAndAttach([n], { all: true });
           return n;
         });
