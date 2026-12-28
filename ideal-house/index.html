@@ -466,7 +466,7 @@
   }
   .gallery-thumbs {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     border-top: 1px solid var(--line);
     background: var(--surface);
   }
@@ -1392,10 +1392,10 @@
   <section id="overview" class="section hero">
     <div class="hero-header">
       <div>
-        <div class="eyebrow">Architectural Blueprint · 5 Interior Design Interpretations</div>
+        <div class="eyebrow">Architectural Blueprint · 3 Pixel-Locked Interior Directions</div>
         <h1>The Ideal Kitchen</h1>
         <p class="lead" style="margin-top:0.85rem;">
-          One disciplined 28' × 22' back-of-house formation — a 90° L-shaped cooking &amp; cleaning studio, motorized adjustable-height chopping island, panoramic backyard-wrapped dining &amp; lounge corners, and 4-point aimable speakers — explored across five distinct interior design inspirations, all anchored by luminous warm creamy-white countertops.
+          One disciplined 28' × 22' back-of-house formation — straight cooking leg (fridge, stacked ovens &amp; induction stove), strictly parallel adjustable-height chopping island, perpendicular 90° cleaning leg (sink &amp; dishwasher), and 2-sided 90° L-banquette dining &amp; lounge nooks — explored across three interior design inspirations, all anchored by luminous warm creamy-white countertops.
         </p>
       </div>
       <div class="ratio-pill">
@@ -1408,31 +1408,29 @@
           <div class="ratio-japan" id="ratio-bar-b"></div>
         </div>
         <p class="ratio-desc" id="active-style-summary">
-          Same exact spatial formation across every version — zero ceiling slats, zero slots, zero plates above the sink, and brighter warmer-white honed marble or quartzite counters throughout.
+          Same exact 90° L formation across every version — stove &amp; ovens separated from sink &amp; dishwasher, parallel island, 2-sided 90° L-banquette, zero slots, zero plates above the sink, and warmer whiter marble/quartzite counters.
         </p>
       </div>
     </div>
 
-    <!-- ARCHITECTURAL RENDER GALLERY & 5-STYLE DESIGN EXPLORER -->
+    <!-- ARCHITECTURAL RENDER GALLERY & 3-STYLE DESIGN EXPLORER -->
     <div class="hero-gallery">
       <div class="style-switcher-bar">
         <div class="style-pills" role="tablist" aria-label="Interior design inspirations">
           <button class="style-pill active" data-style-id="nordic" role="tab" aria-selected="true"><span class="style-pill-num">01</span> Nordic-Japanese</button>
           <button class="style-pill" data-style-id="british" role="tab" aria-selected="false"><span class="style-pill-num">02</span> British Tiled Craft</button>
           <button class="style-pill" data-style-id="california" role="tab" aria-selected="false"><span class="style-pill-num">03</span> California Warm Modern</button>
-          <button class="style-pill" data-style-id="parisian" role="tab" aria-selected="false"><span class="style-pill-num">04</span> Parisian-Italian Luxury</button>
-          <button class="style-pill" data-style-id="mediterranean" role="tab" aria-selected="false"><span class="style-pill-num">05</span> Mediterranean Sun-Washed</button>
         </div>
-        <span class="counter-pill-badge"><span class="counter-swatch-dot"></span> Warm Creamy-White Counters</span>
+        <span class="counter-pill-badge"><span class="counter-swatch-dot"></span> Warm Creamy-White Counters · 90° L Verified</span>
       </div>
 
       <div class="gallery-stage">
-        <img id="gallery-main-img" src="/ideal-house/images/nordic-japanese.jpg" alt="Nordic-Japanese kitchen pavilion with warm creamy-white countertops">
+        <img id="gallery-main-img" src="/ideal-house/images/nordic-japanese.jpg" alt="Nordic-Japanese kitchen pavilion with warm creamy-white countertops, 90-degree L layout, and 2-sided L-banquette">
         <div class="gallery-caption-bar">
           <div class="gallery-caption">
             <div class="gallery-caption-tag" id="gallery-cap-tag">VERSION 01 · NORDIC-JAPANESE WARM MINIMALISM</div>
             <div class="gallery-caption-text" id="gallery-cap-text">
-              Copenhagen meets Kyoto: luminous warm creamy-white honed Danby marble counters, soap-washed flat white-oak cabinetry, smooth acoustic limewash plaster ceiling with solid oak beams, matte-white handmade square backsplash tiles, and wraparound garden dining &amp; lounge corners.
+              Copenhagen meets Kyoto: straight left cooking wall (fridge, stacked ovens &amp; induction stove), parallel warm creamy-white Danby marble lift island, 90° perpendicular sink &amp; dishwasher tiled window wall, and a 2-sided 90° oak L-banquette with open Wishbone chairs &amp; Akari pendant.
             </div>
           </div>
         </div>
@@ -1449,7 +1447,7 @@
         </div>
         <div class="style-spec-cell">
           <div class="style-spec-k">Backsplash &amp; Wall Finish</div>
-          <div class="style-spec-v" id="spec-walls">Matte warm-white square ceramic tiles + chalk limewash plaster</div>
+          <div class="style-spec-v" id="spec-walls">Matte warm-white square ceramic tiles + smooth acoustic limewash plaster</div>
         </div>
         <div class="style-spec-cell">
           <div class="style-spec-k">Hardware &amp; Lighting</div>
@@ -1476,21 +1474,7 @@
           <img class="thumb-img" id="thumb-img-california" src="/ideal-house/images/california-warm-modern.jpg" alt="California Warm Modern version">
           <div class="thumb-meta">
             <span class="thumb-num">03 / BIG SUR × MILL VALLEY</span>
-            <span class="thumb-title">California Modern</span>
-          </div>
-        </button>
-        <button class="thumb-btn" data-style-id="parisian">
-          <img class="thumb-img" id="thumb-img-parisian" src="/ideal-house/images/parisian-italian.jpg" alt="Parisian-Italian Luxury version">
-          <div class="thumb-meta">
-            <span class="thumb-num">04 / DIRAND × MILAN</span>
-            <span class="thumb-title">Parisian-Italian</span>
-          </div>
-        </button>
-        <button class="thumb-btn" data-style-id="mediterranean">
-          <img class="thumb-img" id="thumb-img-mediterranean" src="/ideal-house/images/mediterranean-balearic.jpg" alt="Mediterranean Sun-Washed version">
-          <div class="thumb-meta">
-            <span class="thumb-num">05 / BALEARIC VILLA</span>
-            <span class="thumb-title">Mediterranean</span>
+            <span class="thumb-title">California Warm Modern</span>
           </div>
         </button>
       </div>
@@ -1538,6 +1522,7 @@
         <div class="angle-geo-badges">
           <span class="geo-badge"><strong>Island ∥ Cooking Line</strong> (Ovens + Stove in 1 Row)</span>
           <span class="geo-badge"><strong>90° Cleaning Leg</strong> (Sink + Dishwasher Only)</span>
+          <span class="geo-badge"><strong>2-Sided 90° L-Banquette</strong> (Open Wishbone Chairs)</span>
           <span class="geo-badge"><strong>Warm-White Marble</strong> · Zero Slots · Zero Plates Above Sink</span>
         </div>
       </div>
@@ -2613,17 +2598,17 @@
   });
 
   // =========================================================================
-  // 2. 5-STYLE INTERIOR DESIGN EXPLORER & GALLERY SWITCHER
+  // 2. 3-STYLE PIXEL-LOCKED INTERIOR DESIGN EXPLORER
   // =========================================================================
   const STYLES = {
     nordic: {
       label: '01 · Nordic-Japanese',
       barA: 'linear-gradient(90deg, #E7DCCB, #D5D0C3)',
       barB: 'linear-gradient(90deg, #9C7E5D, #6E5840)',
-      summary: '70% Scandinavian daylight + 30% Japanese quietude — luminous warm creamy-white honed Danby marble counters, soap-washed pale white oak, smooth acoustic limewash plaster ceiling with solid beams, and an Akari dining lantern.',
+      summary: '70% Scandinavian daylight + 30% Japanese quietude — luminous warm creamy-white honed Danby marble counters, soap-washed pale white oak, 90° L-split, 2-sided oak L-banquette with Wishbone chairs, and an Akari lantern.',
       img: '/ideal-house/images/nordic-japanese.jpg',
       tag: 'VERSION 01 · NORDIC-JAPANESE WARM MINIMALISM',
-      caption: 'Copenhagen meets Kyoto: luminous warm creamy-white honed Danby marble counters, handleless soap-washed white-oak millwork, smooth acoustic plaster ceiling with solid oak beams, matte-white square tile backsplash, and wraparound garden dining & lounge corners.',
+      caption: 'Copenhagen meets Kyoto: straight left cooking wall (fridge, stacked ovens & induction stove), parallel warm creamy-white Danby marble lift island, 90° perpendicular sink & dishwasher tiled window wall, and a 2-sided 90° oak L-banquette with open Wishbone chairs & Akari pendant.',
       counter: 'Honed Danby Vermont Marble (creamy warm-white, delicate honey veining)',
       cabinets: 'Handleless soap-washed European white oak (solid flat fronts)',
       walls: 'Matte warm-white square ceramic tiles + smooth acoustic limewash plaster',
@@ -2633,53 +2618,27 @@
       label: '02 · British Tiled Craft',
       barA: 'linear-gradient(90deg, #DDD8CA, #C7CEC4)',
       barB: 'linear-gradient(90deg, #9E825E, #776042)',
-      summary: 'DeVOL & Plain English warmth filtered through Nordic clarity — bright warm creamy-white marble counters, matte-putty inset shaker cabinetry, full-height handmade cream & misty-sage ceramic tiles around a clean sink window, and Crittall-style garden glazing.',
+      summary: 'DeVOL & Plain English warmth locked to the exact same 90° L geometry — bright warm creamy-white marble counters, matte sage-putty inset shaker cabinetry, white Belfast sink beneath glossy ivory & misty-sage zellige tiles, and pleated linen pendant over the 2-sided L-banquette.',
       img: '/ideal-house/images/british-tiled.jpg',
       tag: 'VERSION 02 · BRITISH COUNTRY-MODERN TILED CRAFT',
-      caption: 'DeVOL meets Copenhagen: bright warm-white honed marble counters, handmade glossy ivory & pale-sage ceramic wall tiles framing a clean garden sink window (zero plates or slots), matte-putty inset shaker cabinetry, Belfast sink, pleated linen pendant, and Crittall garden windows.',
-      counter: 'Honed Warm-White Calacatta / Danby Marble (bright milky ivory)',
-      cabinets: 'Matte warm-putty inset shaker millwork with aged brass knobs & pulls',
-      walls: 'Handmade glossy ivory & pale-sage square zellige tiles (full height)',
+      caption: 'DeVOL meets Copenhagen on the exact 90° L plan: sage-putty shaker cooking wall (fridge, stacked ovens & induction stove) parallel to the solid oak & warm-white marble island, perpendicular Belfast sink wall clad in glossy handmade ivory & misty-sage zellige tiles, and a pleated linen pendant over the 2-sided oak L-banquette.',
+      counter: 'Honed Warm-White Danby / Calacatta Marble (bright milky ivory)',
+      cabinets: 'Matte sage-putty inset shaker millwork with aged brass knobs & pulls; solid oak island',
+      walls: 'Glossy handmade warm-ivory & misty-sage square zellige tiles (full height)',
       lighting: 'Unlacquered brass bridge faucet, pleated linen pendant & matte-black gimbals'
     },
     california: {
       label: '03 · California Warm Modern',
       barA: 'linear-gradient(90deg, #DFC29B, #CEAE83)',
       barB: 'linear-gradient(90deg, #B56E4D, #834B32)',
-      summary: 'Big Sur & Mill Valley golden light — luminous warm creamy-white Taj Mahal quartzite counters, honey-warm vertical-grain Douglas fir & white oak millwork, handmade warm-sand zellige backsplash, and ivory bouclé + cognac leather lounge warmth.',
+      summary: 'Big Sur & Mill Valley golden light locked to the exact same 90° L geometry — bright warm creamy-white Taj Mahal quartzite counters, honey-warm Douglas fir & oak flat millwork with bronze hardware, creamy-sand zellige tiles, alabaster dome pendant, and 2-sided bouclé L-banquette.',
       img: '/ideal-house/images/california-warm-modern.jpg',
       tag: 'VERSION 03 · CALIFORNIA WARM MODERN',
-      caption: 'Big Sur meets Mill Valley: bright warm creamy-white honed Taj Mahal quartzite countertops, honey-warm solid oak & Douglas fir cabinetry, handmade warm-sand zellige wall tiles, aged bronze hardware, ivory bouclé banquette, and sunlit California garden terrace.',
+      caption: 'Big Sur meets Mill Valley on the exact 90° L plan: honey-warm Douglas fir cooking wall (fridge, stacked ovens & induction) parallel to the Taj Mahal quartzite lift island, perpendicular sink & dishwasher wall with creamy-sand zellige tiles, woven leather chairs at the 2-sided bouclé L-banquette, and golden afternoon sunbeams.',
       counter: 'Honed Taj Mahal Quartzite (luminous warm ivory-white, subtle gold veins)',
-      cabinets: 'Honey-warm vertical-grain Douglas fir & white oak solid flat millwork',
-      walls: 'Warm-cream handmade zellige tiles + sun-washed creamy limewash plaster',
-      lighting: 'Aged bronze fixtures, ceramic dome dining pendant & bronze-black gimbals'
-    },
-    parisian: {
-      label: '04 · Parisian-Italian Luxury',
-      barA: 'linear-gradient(90deg, #F4EFE3, #DDD1B8)',
-      barB: 'linear-gradient(90deg, #6E523C, #473324)',
-      summary: 'Joseph Dirand meets Milanese quiet luxury — bright warm creamy-white Calacatta Oro marble counters & full-height marble backsplash, rich warm walnut solid cabinetry, pale French oak herringbone floors, and sculptural alabaster lighting.',
-      img: '/ideal-house/images/parisian-italian.jpg',
-      tag: 'VERSION 04 · PARISIAN-ITALIAN QUIET LUXURY',
-      caption: 'Parisian calm meets Milanese warmth: luminous warm-white honed Calacatta Oro marble countertops and full-height slab backsplash, smoked-honey walnut cabinetry, subtle arched plaster hood, pale oak herringbone floors, curved ivory bouclé lounge, and carved alabaster pendant.',
-      counter: 'Honed Calacatta Oro Marble (bright creamy-white with soft amber-gold veins)',
-      cabinets: 'Smoked-honey European walnut flat cabinetry with elongated brass pulls',
-      walls: 'Full-height warm-white Calacatta Oro marble slab + smooth crisp plaster',
-      lighting: 'Carved white alabaster & brass pendant, brushed gold tap & dark-bronze gimbals'
-    },
-    mediterranean: {
-      label: '05 · Mediterranean Sun-Washed',
-      barA: 'linear-gradient(90deg, #EFE7D8, #DFD3BE)',
-      barB: 'linear-gradient(90deg, #C78E68, #9C6949)',
-      summary: 'Balearic villa serenity & Axel Vervoordt tactility — bright creamy-white honed alabaster limestone counters, hand-troweled sun-washed chalk plaster walls and sculptural hood, bleached solid oak joinery, and raw linen garden lounging.',
-      img: '/ideal-house/images/mediterranean-balearic.jpg',
-      tag: 'VERSION 05 · MEDITERRANEAN SUN-WASHED PAVILION',
-      caption: 'Mallorca meets Nordic clarity: creamy warm-white honed limestone countertops, hand-troweled chalk-white limewash walls and ceiling with pale timber beams, warm bleached solid oak cabinetry, handcrafted cream zellige tiles, terracotta accents, and airy linen garden lounge.',
-      counter: 'Honed Warm-White Alabaster Limestone / Creamy Marble (soft matte glow)',
-      cabinets: 'Sun-bleached solid white oak & weathered elm minimal cabinetry',
-      walls: 'Hand-troweled warm chalk limewash plaster + creamy artisanal square tiles',
-      lighting: 'Woven raw-linen dining shade, burnished bronze hardware & matte-black gimbals'
+      cabinets: 'Honey-warm vertical-grain Douglas fir & golden white oak with oil-rubbed bronze pulls',
+      walls: 'Creamy-sand handmade zellige tiles + sun-washed warm limewash plaster',
+      lighting: 'Aged bronze gooseneck faucet, alabaster dome pendant & matte-black gimbals'
     }
   };
 
