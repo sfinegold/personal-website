@@ -314,6 +314,43 @@
     margin:4px 0 14px;
     max-width:62ch;
   }
+  .dropzone{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    text-align:center;
+    padding:34px 20px;
+    margin:10px auto 16px;
+    max-width:560px;
+    background:var(--surface);
+    border:1.5px dashed var(--line-strong);
+    border-radius:14px;
+    color:var(--dim);
+    cursor:pointer;
+    transition:border-color .14s,background-color .14s,box-shadow .14s;
+  }
+  .dropzone:hover,.dropzone.dragging{
+    border-color:var(--focus);
+    background:#f1f0fc;
+    box-shadow:0 4px 18px rgba(81,72,216,.08);
+  }
+  .dropzone strong{color:var(--ink);font-size:1.05rem;font-weight:650}
+  .dropzone span{font-size:.875rem;max-width:44ch}
+  .dropzone .dz-btn{
+    margin-top:4px;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:9px 18px;
+    border-radius:9px;
+    background:var(--ink);
+    color:#fff;
+    font-size:.9375rem;
+    font-weight:600;
+  }
+  .dropzone:hover .dz-btn{background:#252342}
   #cleared{
     background:var(--surface);
     border:1px solid var(--line);
@@ -474,7 +511,12 @@
       <button id="print">Print / PDF</button>
     </span>
   </div>
-  <p class="note" id="note">Listen to music, open an audio file, or play the piano above.</p>
+  <p class="note" id="note" hidden></p>
+  <label class="dropzone" id="dropzone" for="file">
+    <strong>Upload an audio file to transcribe</strong>
+    <span>Drop an MP3, M4A, WAV, FLAC, or OGG file here — or click below to choose a file and extract its notes and chords.</span>
+    <span class="dz-btn">Choose audio file</span>
+  </label>
   <div class="bar" id="cleared" hidden><span>Cleared</span><button id="undo">Undo</button></div>
   <ol class="chords" id="chords"></ol>
   <ol class="notes-list" id="notes" hidden></ol>
@@ -486,7 +528,7 @@
   <button class="btn" id="play" hidden>Play</button>
   <button class="btn" id="playChords" hidden>Play chords</button>
   <button class="btn" id="tab" hidden>Browser tab</button>
-  <label class="btn" id="open"><span id="openText">Open song</span><input type="file" id="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.flac,.ogg,.aac"></label>
+  <label class="btn" id="open"><span id="openText">Upload file</span><input type="file" id="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.flac,.ogg,.aac,.mp4,.mov,.webm,.aif,.aiff"></label>
   <button class="btn" id="clear" hidden>Clear</button>
 </div></div>
 <div id="paper"></div>
@@ -495,6 +537,7 @@
 <script src="/music-to-chords/chords.js"></script>
 <script src="/music-to-chords/sheet.js"></script>
 <script src="/music-to-chords/piano.js"></script>
+<script src="/music-to-chords/transcribe.js"></script>
 <script src="/music-to-chords/app.js"></script>
 </body>
 </html>

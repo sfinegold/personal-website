@@ -105,6 +105,10 @@ test('createSynth schedules and stops notes and chords cleanly', () => {
   class MockCtx {
     constructor() { this.currentTime = 1.0; this.sampleRate = 44100; this.state = 'running'; this.destination = {}; }
     resume() { return Promise.resolve(); }
+    close() { return Promise.resolve(); }
+    decodeAudioData() {
+      return Promise.resolve({ sampleRate: 48000, numberOfChannels: 1, length: 4800, getChannelData: () => new Float32Array(4800) });
+    }
     createGain() { return { gain: new MockParam(), connect() {}, disconnect() {} }; }
     createBiquadFilter() { return { type: 'lowpass', frequency: new MockParam(), Q: { value: 0 }, connect() {}, disconnect() {} }; }
     createDynamicsCompressor() {
@@ -217,7 +221,7 @@ test('app.js wires keyboard A/Q rows and Play chords controls end-to-end', () =>
     ['bar', 'div'], ['key', 'span'], ['views', 'span'], ['showSheet', 'button'], ['showList', 'button'], ['showNotes', 'button'],
     ['timing', 'span'], ['speed', 'select'], ['meterSelect', 'select'], ['shift', 'select'],
     ['melodyWrap', 'label'], ['showMelody', 'input'], ['simple', 'input'], ['copy', 'button'], ['print', 'button'], ['note', 'p'],
-    ['cleared', 'div'], ['undo', 'button'], ['chords', 'ol'], ['notes', 'ol'], ['sheet', 'div'],
+    ['dropzone', 'label'], ['cleared', 'div'], ['undo', 'button'], ['chords', 'ol'], ['notes', 'ol'], ['sheet', 'div'],
     ['listen', 'button'], ['listenText', 'span'], ['meter', 'span'], ['play', 'button'],
     ['playChords', 'button'], ['tab', 'button'], ['open', 'label'], ['openText', 'span'],
     ['file', 'input'], ['clear', 'button'], ['paper', 'div'], ['audio', 'audio'],
@@ -242,6 +246,10 @@ test('app.js wires keyboard A/Q rows and Play chords controls end-to-end', () =>
   class MockAudioContext {
     constructor() { this.currentTime = 0; this.sampleRate = 44100; this.state = 'running'; this.destination = {}; }
     resume() { return Promise.resolve(); }
+    close() { return Promise.resolve(); }
+    decodeAudioData() {
+      return Promise.resolve({ sampleRate: 48000, numberOfChannels: 1, length: 4800, getChannelData: () => new Float32Array(4800) });
+    }
     createGain() { return { gain: new MockParam(), connect() {}, disconnect() {} }; }
     createBiquadFilter() { return { type: 'lowpass', frequency: new MockParam(), Q: { value: 0 }, connect() {}, disconnect() {} }; }
     createDynamicsCompressor() {
@@ -258,12 +266,13 @@ test('app.js wires keyboard A/Q rows and Play chords controls end-to-end', () =>
     }
   }
 
+  const workerMsgs = [];
   const sandbox = {
     ChordDetector,
     Piano,
     Sheet: { load: () => new Promise(() => {}), draw: () => [] },
     AudioContext: MockAudioContext,
-    Worker: class { constructor() { workerInstance = this; } postMessage() {} },
+    Worker: class { constructor() { workerInstance = this; } postMessage(msg) { workerMsgs.push(msg); } },
     Option: function (t, v) { const o = makeEl('option'); o.textContent = t; o.value = v; return o; },
     URL: { createObjectURL: () => 'blob:mock', revokeObjectURL() {} },
     navigator: { mediaDevices: {}, userAgent: '' },
@@ -326,20 +335,17 @@ test('app.js wires keyboard A/Q rows and Play chords controls end-to-end', () =>
   assert.ok(!byId.keys.children[3].classList.contains('held'));
   assert.ok(!byId.keys.children[7].classList.contains('held'));
 
-  // 3. Simulate detected song chords and test Play chords button
+  // 3. Simulate uploading a 48kHz audio file (e.g. iPhone M4A) and verify dropzone + sample rate + Play controls
+  assert.strictEqual(byId.dropzone.hidden, false);
   byId.file.dispatch('change', { target: { files: [] } }); // no-op on empty
-  // Trigger begin via Clear/worker or directly feed worker via mock file open:
-  byId.audio.src = 'blob:song';
-  // Start a job by invoking worker creation through Clear? Simpler: test ready state via fake file decode
-  sandbox.OfflineAudioContext = class {
-    decodeAudioData() {
-      return Promise.resolve({ numberOfChannels: 1, length: 4410, getChannelData: () => new Float32Array(4410) });
-    }
-  };
   return (async () => {
-    byId.file.dispatch('change', { target: { files: [{ name: 'tune.wav', arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) }] } });
+    byId.file.dispatch('change', { target: { files: [{ name: 'memo.m4a', arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) }] } });
     await new Promise((r) => setTimeout(r, 10));
     assert.ok(workerInstance, 'Worker should be created');
+    assert.strictEqual(byId.dropzone.hidden, true);
+    const fileMsg = workerMsgs.find((m) => m.type === 'file');
+    assert.ok(fileMsg, 'Worker should receive file message');
+    assert.strictEqual(fileMsg.sampleRate, 48000, 'Should preserve decoded 48kHz sample rate');
     workerInstance.onmessage({
       data: {
         job: 1,

@@ -261,11 +261,11 @@
         const fi = Math.round(sec * fluxRate);
         const onVal = onsets ? Math.max(onsets[fi - 1] || 0, onsets[fi] || 0, onsets[fi + 1] || 0) : 0;
 
-        // Check steady ratio from neighbouring chord frames to ignore broadband noise/hiss.
+        // Check steady ratio from neighbouring chord frames (lenient for vocal vibrato / fast melodies).
         const cf = Math.min(this.steady.length - 1, Math.max(0, Math.round(t * NOTE_HOP / HOP)));
         let stSum = 0, stN = 0;
         for (let k = Math.max(0, cf - 2); k <= Math.min(this.steady.length - 1, cf + 2); k += 1) { stSum += this.steady[k]; stN += 1; }
-        const isOn = this.noteLevels[t] > loud * .055 && topRaw > .025 && (stN ? stSum / stN > .68 : true);
+        const isOn = this.noteLevels[t] > loud * .05 && topRaw > .025 && (stN ? stSum / stN > .42 : true);
 
         let topSal = 0;
         if (isOn) {
@@ -714,5 +714,224 @@
   }
   function analyze(audio, sampleRate) { const a = new Analyzer(sampleRate); a.push(audio); a.end(); return a.result(); }
 
-  return { Analyzer, analyze, chordName, noteNames, spell, spellNote, simplify, notate, COST };
+  function runViterbi(high, low, on, change, bonus, solo) {
+    const T = high.length, N = STATES.length + 1, back = new Uint8Array(T * N); let score = new Float64Array(N), next = new Float64Array(N);
+    for (let t = 0; t < T; t += 1) {
+      let best = 0; for (let s = 1; s < N; s += 1) if (score[s] > score[best]) best = s;
+      const jump = score[best] - change[t];
+      for (let s = 0; s < N; s += 1) {
+        let v = score[s]; back[t * N + s] = s; if (t && jump > v) { v = jump; back[t * N + s] = best; }
+        if (s === NONE) v += on[t] ? (solo ? .15 : COST.none) : 1.2;
+        else if (on[t]) {
+          const c = STATES[s]; let d = 0; for (let i = 0; i < c.tones.length; i += 1) d += high[t][c.tones[i]] * (solo && i === 0 ? 1.25 : 1);
+          v += d * c.norm + bonus[s] + (solo ? 0 : COST.bass * low[t][c.root]);
+        }
+        next[s] = v;
+      }
+      [score, next] = [next, score];
+    }
+    const path = new Array(T); let s = 0; for (let i = 1; i < N; i += 1) if (score[i] > score[s]) s = i;
+    for (let t = T - 1; t >= 0; t -= 1) { path[t] = s; s = back[t * N + s]; }
+    return path;
+  }
+
+  function segmentsFromPath(path, low, dt, duration, solo) {
+    const T = path.length;
+    for (let t = 1, from = 0; t <= T; t += 1) if (t === T || path[t] !== path[t - 1]) {
+      if (path[t - 1] === NONE && from && t < T && (t - from) * dt < 1) path.fill(path[from - 1], from, t);
+      from = t;
+    }
+    const segments = [];
+    for (let t = 0; t < T; t += 1) {
+      if (!t || path[t] !== path[t - 1]) segments.push({ from: t, state: path[t] });
+      segments[segments.length - 1].to = t + 1;
+    }
+    const out = segments.map(({ from, to, state }) => {
+      const s = STATES[state], seg = { start: Math.max(0, from - .5) * dt, end: Math.min((to - .5) * dt, duration), root: s ? s.root : -1, quality: s ? s.quality : '', tones: s ? s.tones : [], bass: s ? s.root : -1 };
+      if (s && !solo) {
+        const sum = new Float32Array(12); for (let t = from; t < to; t += 1) for (let p = 0; p < 12; p += 1) sum[p] += low[t][p];
+        let b = 0; for (let p = 1; p < 12; p += 1) if (sum[p] > sum[b]) b = p;
+        if (s.tones.includes(b) && sum[b] > .5 * (to - from) && sum[b] > 1.3 * sum[s.root]) seg.bass = b;
+      }
+      return seg;
+    });
+    if (out.length) out[out.length - 1].end = duration;
+    return out;
+  }
+
+  /** Clean polyphonic MIDI notes from neural transcription (Basic Pitch), removing micro-glitches and overtone ghosts. */
+  function cleanPolyNotes(rawNotes) {
+    const list = [];
+    for (const r of rawNotes || []) {
+      const start = r.startTimeSeconds !== undefined ? r.startTimeSeconds : r.start;
+      const dur = r.durationSeconds !== undefined ? r.durationSeconds : (r.end - start);
+      const midi = Math.round(r.pitchMidi !== undefined ? r.pitchMidi : r.midi);
+      const velocity = r.amplitude !== undefined ? r.amplitude : (r.velocity !== undefined ? r.velocity : .75);
+      if (!Number.isFinite(start) || !Number.isFinite(dur) || dur < .055 || velocity < .14 || midi < 21 || midi > 108) continue;
+      list.push({ start: Math.max(0, start), end: Math.max(0, start) + dur, midi, velocity: Math.min(1, Math.max(.1, velocity)) });
+    }
+    list.sort((a, b) => a.start - b.start || b.midi - a.midi);
+    // Drop quiet octave/twelfth overtone ghosts that start right alongside a stronger lower fundamental.
+    const kept = [];
+    for (let i = 0; i < list.length; i += 1) {
+      const a = list[i];
+      let ghost = false;
+      for (let j = 0; j < list.length; j += 1) {
+        if (i === j) continue;
+        const b = list[j];
+        const diff = a.midi - b.midi;
+        if ((diff === 12 || diff === 19) && Math.abs(a.start - b.start) < .045 && a.velocity < b.velocity * .45 && a.end <= b.end + .1) {
+          ghost = true; break;
+        }
+      }
+      if (!ghost) kept.push(a);
+    }
+    // Merge micro-retriggers of the exact same pitch separated by < 35ms.
+    const merged = [];
+    for (const n of kept) {
+      const prev = [...merged].reverse().find((m) => m.midi === n.midi);
+      if (prev && n.start - prev.end < .035 && n.velocity < .38) {
+        prev.end = Math.max(prev.end, n.end);
+      } else {
+        merged.push(n);
+      }
+    }
+    return merged.sort((a, b) => a.start - b.start || a.midi - b.midi);
+  }
+
+  /** Extracts a clean single-voice lead melody line from polyphonic notes via skyline + continuity. */
+  function selectLeadNotes(polyNotes, segments, key) {
+    if (!polyNotes || !polyNotes.length) return [];
+    // Count how many notes genuinely overlap another pitch.
+    let overlaps = 0;
+    for (let i = 0; i < polyNotes.length; i += 1) {
+      const a = polyNotes[i];
+      for (let j = i + 1; j < polyNotes.length && polyNotes[j].start < a.end - .04; j += 1) {
+        if (polyNotes[j].midi !== a.midi && Math.min(a.end, polyNotes[j].end) - polyNotes[j].start > .06) {
+          overlaps += 1; break;
+        }
+      }
+    }
+    let chosen;
+    if (overlaps / polyNotes.length < .15) {
+      // Already monophonic: preserve every note directly, trimming tiny micro-overlaps.
+      chosen = polyNotes.map((n) => ({ ...n }));
+      for (let i = 1; i < chosen.length; i += 1) {
+        if (chosen[i - 1].end > chosen[i].start) chosen[i - 1].end = chosen[i].start;
+      }
+      chosen = chosen.filter((n) => n.end - n.start >= .05);
+    } else {
+      const pts = [...new Set(polyNotes.flatMap((n) => [n.start, n.end]))].sort((a, b) => a - b);
+      const runs = [];
+      let prevMidi = null;
+      for (let k = 0; k < pts.length - 1; k += 1) {
+        const t0 = pts[k], t1 = pts[k + 1];
+        if (t1 - t0 < .01) continue;
+        const mid = (t0 + t1) * .5;
+        const pool = polyNotes.filter((n) => n.start <= mid && n.end > mid);
+        if (!pool.length) { prevMidi = null; continue; }
+        const hasUpper = pool.some((n) => n.midi >= 52);
+        let best = null, bestScore = -1e9;
+        for (const n of pool) {
+          const fresh = Math.abs(n.start - t0) < .045 ? .35 : 0;
+          const bassPen = hasUpper && n.midi < 52 ? -1.6 : 0;
+          const cont = prevMidi !== null ? .35 - .024 * Math.min(18, Math.abs(n.midi - prevMidi)) : 0;
+          const sc = (n.midi - 48) * .045 + n.velocity * 1.15 + fresh + bassPen + cont;
+          if (sc > bestScore) { bestScore = sc; best = n; }
+        }
+        prevMidi = best.midi;
+        const last = runs[runs.length - 1];
+        if (last && last.src === best && Math.abs(last.end - t0) < .02) last.end = t1;
+        else runs.push({ start: t0, end: t1, midi: best.midi, velocity: best.velocity, src: best });
+      }
+      chosen = runs.filter((r) => r.end - r.start >= .06);
+    }
+    let si = 0;
+    return chosen.map((n) => {
+      const mid = (n.start + n.end) * .5;
+      while (segments && si + 1 < segments.length && segments[si].end < mid) si += 1;
+      const sp = spellNote(n.midi, segments ? segments[si] : null, key);
+      return { start: n.start, end: n.end, midi: n.midi, velocity: n.velocity, name: sp.name, octave: sp.octave, label: sp.label };
+    });
+  }
+
+  /** Combines Spotify Basic Pitch neural frames + polyphonic notes with beat-aligned chord decoding. */
+  function mergeNeural(dspResult, neural) {
+    if (!dspResult) return dspResult;
+    const cleaned = cleanPolyNotes(neural && neural.polyNotes);
+    let segments = dspResult.segments || [], key = dspResult.key, solo = dspResult.solo;
+    const frames = neural && neural.frames;
+    if (frames && frames.length >= 16) {
+      const G = 8, dt = G * 256 / 22050, T = Math.floor(frames.length / G);
+      const high = [], low = [], on = new Uint8Array(T), total = new Float32Array(12);
+      let poly = 0, polyN = 0;
+      for (let t = 0; t < T; t += 1) {
+        const h = new Float32Array(12), l = new Float32Array(12);
+        let peak = 0;
+        for (let g = 0; g < G; g += 1) {
+          const fr = frames[t * G + g];
+          for (let k = 0; k < fr.length; k += 1) {
+            const v = fr[k];
+            if (v < .08) continue;
+            if (v > peak) peak = v;
+            const m = 21 + k;
+            const p = m % 12;
+            h[p] += v * Math.min(1, Math.max(.3, (m - 40) / 12)) * Math.min(1, Math.max(.2, (92 - m) / 12)) / G;
+            l[p] += v * Math.min(1, Math.max(0, (58 - m) / 10)) / G;
+          }
+        }
+        on[t] = peak > .18 ? 1 : 0;
+        let e = 0, el = 0;
+        for (let p = 0; p < 12; p += 1) { e += h[p] ** 2; el = Math.max(el, l[p]); }
+        e = Math.sqrt(e) || 1;
+        const hm = Math.max(...h);
+        let cnt = 0;
+        for (let p = 0; p < 12; p += 1) {
+          if (h[p] > .45 * hm && hm > 0) cnt += 1;
+          h[p] /= e;
+          l[p] = el > .15 * e ? l[p] / el : 0;
+          if (on[t]) total[p] += h[p];
+        }
+        if (on[t]) { poly += cnt; polyN += 1; }
+        high.push(h); low.push(l);
+      }
+      if (polyN > 0) {
+        const nSolo = poly / polyN < SOLO_BELOW;
+        let nKey = findKey(total);
+        const base = nSolo ? COST.solo : COST.change, change = new Float32Array(T);
+        const beatTimes = dspResult.beats || [];
+        let path;
+        for (let pass = 0; pass < 2; pass += 1) {
+          change.fill(base * (beatTimes.length ? COST.offBeat : 1));
+          for (const bt of beatTimes) { const i = Math.round(bt / dt); if (i >= 0 && i < T) change[i] = base; }
+          const bonus = STATES.map((s) => {
+            const inside = s.tones.filter((p) => SCALE[nKey.mode].includes((p - nKey.root + 12) % 12)).length / s.tones.length;
+            const dominant = nKey.mode === 'minor' && (s.root - nKey.root + 12) % 12 === 7 && (s.quality === '' || s.quality === '7');
+            let v = -(nSolo ? COST.keySolo : COST.key) * (dominant ? .3 : (1 - inside) * 3) - s.cost * (nSolo ? 4 : 1);
+            if (nSolo) { const d = (s.root - nKey.root + 12) % 12; v += d === 0 ? .06 : d === 7 || d === 5 ? .04 : 0; }
+            return v;
+          });
+          path = runViterbi(high, low, on, change, bonus, nSolo);
+          const chordNotes = Float32Array.from(total, (v) => v * .5);
+          path.forEach((s) => { if (s !== NONE) STATES[s].tones.forEach((p, i) => { chordNotes[p] += i ? .35 : .5; }); });
+          nKey = findKey(chordNotes, path);
+        }
+        const nSegs = segmentsFromPath(path, low, dt, dspResult.duration, nSolo);
+        if (nSegs.some((s) => s.root >= 0)) {
+          segments = nSegs; key = nKey; solo = nSolo;
+        }
+      }
+    }
+    let si = 0;
+    const polyNotes = cleaned.map((n) => {
+      const mid = (n.start + n.end) * .5;
+      while (segments && si + 1 < segments.length && segments[si].end < mid) si += 1;
+      const sp = spellNote(n.midi, segments ? segments[si] : null, key);
+      return { ...n, name: sp.name, octave: sp.octave, label: sp.label };
+    });
+    const notes = polyNotes.length ? selectLeadNotes(polyNotes, segments, key) : (dspResult.notes || []);
+    return { ...dspResult, segments, key, solo, notes, polyNotes, engine: 'basic-pitch' };
+  }
+
+  return { Analyzer, analyze, chordName, noteNames, spell, spellNote, simplify, notate, cleanPolyNotes, selectLeadNotes, mergeNeural, COST };
 });

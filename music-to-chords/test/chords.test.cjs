@@ -66,3 +66,54 @@ test('transcribes melody notes alongside chords and quantises bars cleanly', () 
     }
   }
 });
+test('mergeNeural decodes chords and lead melody from Basic Pitch frames and polyphonic notes', () => {
+  const { cleanPolyNotes, selectLeadNotes, mergeNeural } = require('../chords.js');
+  // 1. cleanPolyNotes drops glitches and quiet octave overtone ghosts
+  const cleaned = cleanPolyNotes([
+    { startTimeSeconds: 0, durationSeconds: .03, pitchMidi: 60, amplitude: .8 }, // too short
+    { startTimeSeconds: 0, durationSeconds: .5, pitchMidi: 60, amplitude: .08 }, // too quiet
+    { startTimeSeconds: 0, durationSeconds: 1.0, pitchMidi: 60, amplitude: .85 }, // C4 fundamental
+    { startTimeSeconds: .01, durationSeconds: .9, pitchMidi: 72, amplitude: .25 }, // quiet C5 overtone ghost
+    { startTimeSeconds: 0, durationSeconds: 1.0, pitchMidi: 64, amplitude: .75 }, // E4 real chord tone
+  ]);
+  assert.deepStrictEqual(cleaned.map((n) => n.midi), [60, 64]);
+
+  // 2. selectLeadNotes picks upper melody over bass + chord accompaniment
+  const poly = [
+    { start: 0, end: 2, midi: 48, velocity: .8 }, // C3 bass
+    { start: 0, end: 2, midi: 60, velocity: .6 }, // C4 chord
+    { start: 0, end: 1, midi: 76, velocity: .85 }, // E5 melody
+    { start: 1, end: 2, midi: 79, velocity: .85 }, // G5 melody
+  ];
+  const lead = selectLeadNotes(poly, [{ start: 0, end: 2, root: 0, quality: '', tones: [0, 4, 7], bass: 0 }], { root: 0, mode: 'major' });
+  assert.deepStrictEqual(lead.map((n) => n.label), ['E5', 'G5']);
+
+  // 3. mergeNeural decodes C -> Am -> F -> G from 88-key Basic Pitch neural frames
+  const fps = 22050 / 256; // ~86.13 Hz
+  const prog = [
+    [48, 60, 64, 67, 76], // C
+    [45, 57, 60, 64, 72], // Am
+    [41, 53, 57, 60, 69], // F
+    [43, 55, 59, 62, 71], // G
+  ];
+  const frames = [];
+  const polyNotes = [];
+  prog.forEach((midis, bar) => {
+    const startSec = bar * 2;
+    midis.forEach((m) => polyNotes.push({ startTimeSeconds: startSec, durationSeconds: 1.9, pitchMidi: m, amplitude: .8 }));
+    for (let f = 0; f < Math.round(2 * fps); f += 1) {
+      const row = new Float32Array(88);
+      midis.forEach((m) => { row[m - 21] = .85; });
+      frames.push(row);
+    }
+  });
+  const dspStub = {
+    duration: 8, solo: false, beats: [0, .5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5],
+    period: .5, key: { root: 0, mode: 'major' }, segments: [], notes: [],
+  };
+  const merged = mergeNeural(dspStub, { frames, onsets: [], polyNotes });
+  assert.strictEqual(merged.engine, 'basic-pitch');
+  assert.deepStrictEqual(merged.segments.filter((s) => s.root >= 0).map((s) => chordName(s, merged.key)), ['C', 'Am', 'F', 'G']);
+  assert.deepStrictEqual(merged.notes.map((n) => n.label), ['E5', 'C5', 'A4', 'B4']);
+  assert.strictEqual(merged.polyNotes.length, 20);
+});

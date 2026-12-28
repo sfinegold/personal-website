@@ -1,13 +1,13 @@
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const { chordName, noteNames, spell, simplify, notate } = ChordDetector;
+  const { chordName, noteNames, spell, simplify, notate, mergeNeural } = ChordDetector;
   const { HINTS, keyForCode, identifyChord, eventsOf, noteEventsOf, createSynth } = Piano;
   const synth = createSynth();
   const MAX_MINUTES = 15;
   const audio = $('audio');
   let worker, job = 0, mode = 'idle'; // idle | asking | listening | working | ready
-  let result = null, shown = [], live = null, at = -1, noteAt = -1, drawn = '';
+  let result = null, shown = [], live = null, at = -1, noteAt = -1, drawn = '', pendingAudio = null;
   let chordOn = new Map(), activeMelodyNote = null, shownChord = null, manualChord = null, lastIdleChord = null;
   let octaveShift = 0, idleResetTimer = null, releaseHoldTimer = null, statusTimer = null;
   let chordPlay = null, playPos = 0, preferChords = false;
@@ -443,7 +443,8 @@
       if (nev.start > pos + .14) break;
       const when = Math.max(now, cp.t0 + nev.start);
       const dur = Math.max(.06, cp.t0 + nev.end - when);
-      cp.handles.push(synth.playNote(nev.note.midi, { when, duration: dur, velocity: .9 }));
+      const vel = nev.note.velocity ? Math.min(.95, Math.max(.35, nev.note.velocity)) : .9;
+      cp.handles.push(synth.playNote(nev.note.midi, { when, duration: dur, velocity: vel }));
       cp.nextNoteIdx += 1;
     }
     const lastC = cp.events[cp.events.length - 1], lastN = cp.noteEvents[cp.noteEvents.length - 1];
@@ -456,7 +457,8 @@
     const kind = synthPlaybackKind();
     const useSheet = view === 'sheet';
     const events = kind === 'notes' ? [] : eventsOf(shown, score, useSheet);
-    const noteEvents = kind === 'chords' ? [] : noteEventsOf(result && result.notes, score, useSheet);
+    const polySrc = kind === 'notes' && result && result.polyNotes && result.polyNotes.length ? result.polyNotes : (result && result.notes);
+    const noteEvents = kind === 'chords' ? [] : noteEventsOf(polySrc, score, useSheet && kind !== 'notes');
     if (!events.length && !noteEvents.length) return;
     let from = fromArg !== undefined ? Math.max(0, fromArg) : !audio.paused ? audio.currentTime : playPos;
     const maxEventEnd = Math.max(
@@ -541,7 +543,8 @@
     $('open').hidden = busy; $('tab').hidden = busy || !canShareTab;
     $('listen').hidden = next === 'working'; $('meter').hidden = next !== 'listening';
     $('listenText').textContent = next === 'listening' ? 'Stop' : 'Listen';
-    $('clear').hidden = next !== 'ready' && next !== 'listening'; $('openText').textContent = next === 'ready' ? 'Open' : 'Open song';
+    $('clear').hidden = next !== 'ready' && next !== 'listening'; $('openText').textContent = next === 'ready' ? 'Upload' : 'Upload file';
+    if ($('dropzone')) $('dropzone').hidden = next !== 'idle';
     if (next === 'idle') $('status').textContent = idleLabel();
     else if (next !== 'listening') $('status').textContent = '';
     syncPlayButtons();
@@ -573,7 +576,7 @@
 
   const SUGGESTED = 'Melody transcribed — accompanying chords are harmonised suggestions.';
   function begin(sampleRate) {
-    forget(); stopChords(false); activeMelodyNote = null;
+    forget(); stopChords(false); activeMelodyNote = null; pendingAudio = null;
     job += 1; result = null; timing = {}; score = null; playPos = 0; preferChords = false;
     title = `Recording, ${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}`;
     audio.pause(); if (audio.src) { URL.revokeObjectURL(audio.src); audio.removeAttribute('src'); }
@@ -581,9 +584,21 @@
     if (!worker) { worker = new Worker('/music-to-chords/worker.js'); worker.onmessage = onResult; worker.onerror = () => { worker = null; stopInput(); fail('Something went wrong. Reload the page and try again.'); }; }
     worker.postMessage({ type: 'start', job, sampleRate });
   }
+  function finishResult(finalResult) {
+    result = finalResult; playPos = 0; preferChords = !audio.src; setMode('ready'); drawList();
+    if (!shown.length && !(result.notes && result.notes.length)) {
+      fail('No notes or chords found. Try louder music, or move closer to the speaker.');
+      return;
+    }
+    $('note').textContent = SUGGESTED; $('note').hidden = !result.solo;
+    if (shown[0]) showChord(shown[0]);
+    else if (result.notes && result.notes[0]) showChord(null, result.notes[0].label);
+    if (view !== 'sheet') mark(0);
+    $('clock').textContent = `0:00 / ${time(result.duration)}`; window.scrollTo(0, 0);
+  }
   function onResult({ data }) {
     if (data.job !== job) return;
-    if (data.type === 'progress') { showChord(null, `${Math.round(data.part * 100)}%`); return; }
+    if (data.type === 'progress') { showChord(null, `${Math.round(data.part * 45)}%`); return; }
     if (data.type === 'live') {
       if (mode !== 'listening') return; result = data.result; drawList();
       const last = result.segments[result.segments.length - 1];
@@ -595,16 +610,21 @@
       else showChord(null, 'Listening');
       mark(shown.length - 1); return;
     }
-    result = data.result; playPos = 0; preferChords = !audio.src; setMode('ready'); drawList();
-    if (!shown.length && !(result.notes && result.notes.length)) {
-      fail('No notes or chords found. Try louder music, or move closer to the speaker.');
+    const dspResult = data.result;
+    if (typeof Transcriber !== 'undefined' && pendingAudio && pendingAudio.mono && pendingAudio.mono.length) {
+      const pa = pendingAudio, mine = job;
+      pendingAudio = null;
+      showChord(null, 'Transcribing');
+      Transcriber.run(pa.mono, pa.sampleRate, (p) => {
+        if (mine === job && mode === 'working') showChord(null, `${Math.round(45 + p * 55)}%`);
+      }).then((neural) => {
+        if (mine !== job) return;
+        finishResult(neural ? mergeNeural(dspResult, neural) : dspResult);
+      });
       return;
     }
-    $('note').textContent = SUGGESTED; $('note').hidden = !result.solo;
-    if (shown[0]) showChord(shown[0]);
-    else if (result.notes && result.notes[0]) showChord(null, result.notes[0].label);
-    if (view !== 'sheet') mark(0);
-    $('clock').textContent = `0:00 / ${time(result.duration)}`; window.scrollTo(0, 0);
+    pendingAudio = null;
+    finishResult(dspResult);
   }
   $('simple').addEventListener('change', () => { drawList(); drawn = ''; if (mode === 'ready') follow(); });
   $('copy').addEventListener('click', async () => {
@@ -655,6 +675,7 @@
       fail(why); return;
     }
     begin(context.sampleRate); setMode('listening'); showChord(null, 'Listening');
+    if (typeof Transcriber !== 'undefined') Transcriber.preload();
     const node = new AudioWorkletNode(context, 'capture', { numberOfOutputs: 0 });
     live = { stream, context, chunks: [], count: 0, node, peak: 0 }; const mine = live;
     context.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(node);
@@ -680,30 +701,69 @@
   }
   function finish() {
     const l = stopInput(); if (!l) return;
-    if (l.count) audio.src = URL.createObjectURL(wav(l.chunks, l.count, l.context.sampleRate));
+    if (l.count) {
+      audio.src = URL.createObjectURL(wav(l.chunks, l.count, l.context.sampleRate));
+      const mono = new Float32Array(l.count);
+      let off = 0;
+      for (const ch of l.chunks) { for (let i = 0; i < ch.length; i += 1) mono[off + i] = ch[i] / 32768; off += ch.length; }
+      pendingAudio = { mono, sampleRate: l.context.sampleRate };
+    }
     setMode('working'); worker.postMessage({ type: 'stop', job });
   }
   $('listen').addEventListener('click', () => { if (mode === 'listening') finish(); else listen('mic'); });
   $('tab').addEventListener('click', () => listen('tab'));
 
   // ---- Files ----
+  async function decodeAudioFile(file) {
+    const buf = await file.arrayBuffer();
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) {
+      const ctx = new Ctx();
+      try { return await ctx.decodeAudioData(buf.slice(0)); } finally { ctx.close().catch(() => {}); }
+    }
+    const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    return new Offline(1, 44100, 44100).decodeAudioData(buf);
+  }
   async function openFile(file) {
-    if (!file || mode === 'listening' || mode === 'working' || mode === 'asking') return;
-    const rate = 44100; begin(rate); title = file.name.replace(/\.[^.]+$/, ''); setMode('working'); showChord(null, 'Opening');
+    if (!file || mode === 'working' || mode === 'asking') return;
+    if (mode === 'listening') stopInput();
+    job += 1;
     const mine = job;
+    forget(); stopChords(false); activeMelodyNote = null; pendingAudio = null;
+    result = null; timing = {}; score = null; playPos = 0; preferChords = false;
+    title = file.name.replace(/\.[^.]+$/, '');
+    audio.pause(); if (audio.src) { URL.revokeObjectURL(audio.src); audio.removeAttribute('src'); }
+    drawList(); $('note').hidden = true; $('clock').textContent = '';
+    setMode('working'); showChord(null, 'Opening');
+    if (typeof Transcriber !== 'undefined') Transcriber.preload();
     try {
-      const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-      const sound = await new Offline(1, 1, rate).decodeAudioData(await file.arrayBuffer());
+      const sound = await decodeAudioFile(file);
       if (mine !== job) return;
-      const mono = new Float32Array(sound.length);
-      for (let c = 0; c < sound.numberOfChannels; c += 1) { const x = sound.getChannelData(c); for (let i = 0; i < mono.length; i += 1) mono[i] += x[i] / sound.numberOfChannels; }
+      const sr = sound.sampleRate || 44100;
+      const maxSamples = Math.min(sound.length, Math.floor(MAX_MINUTES * 60 * sr));
+      const mono = new Float32Array(maxSamples);
+      for (let c = 0; c < sound.numberOfChannels; c += 1) {
+        const x = sound.getChannelData(c);
+        for (let i = 0; i < maxSamples; i += 1) mono[i] += x[i] / sound.numberOfChannels;
+      }
+      if (!worker) {
+        worker = new Worker('/music-to-chords/worker.js');
+        worker.onmessage = onResult;
+        worker.onerror = () => { worker = null; stopInput(); fail('Something went wrong. Reload the page and try again.'); };
+      }
+      worker.postMessage({ type: 'start', job: mine, sampleRate: sr });
+      pendingAudio = { mono: mono.slice(), sampleRate: sr };
       audio.src = URL.createObjectURL(file);
-      worker.postMessage({ type: 'file', job, audio: mono, sampleRate: rate }, [mono.buffer]);
+      worker.postMessage({ type: 'file', job: mine, audio: mono, sampleRate: sr }, [mono.buffer]);
     } catch (_) { fail('This file could not be opened. Try an MP3, M4A or WAV file.'); }
   }
   $('file').addEventListener('change', (e) => { openFile(e.target.files[0]); e.target.value = ''; });
-  addEventListener('dragover', (e) => e.preventDefault());
-  addEventListener('drop', (e) => { e.preventDefault(); openFile(e.dataTransfer.files[0]); });
+  let dragDepth = 0;
+  const setDrag = (on) => { if ($('dropzone')) $('dropzone').classList.toggle('dragging', on); };
+  addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth += 1; setDrag(true); });
+  addEventListener('dragover', (e) => { e.preventDefault(); });
+  addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) setDrag(false); });
+  addEventListener('drop', (e) => { e.preventDefault(); dragDepth = 0; setDrag(false); openFile(e.dataTransfer && e.dataTransfer.files[0]); });
 
   paintKeys();
   showChord(null, '');
