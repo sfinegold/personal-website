@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sunlit Caustics — Backlit Water Art Exploration</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060d19'/%3E%3Cpath d='M10 22c7-5 15 5 22 0s15 5 22 0' stroke='%239ee6ff' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M10 34c7-5 15 5 22 0s15 5 22 0' stroke='%232ea4e0' stroke-width='4.5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M10 46c7-5 15 5 22 0s15 5 22 0' stroke='%2312578a' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #060d19;
+      --surface: rgba(13, 25, 44, 0.72);
+      --line: rgba(155, 212, 245, 0.13);
+      --ink: #eef6fc;
+      --muted: #84a0b8;
+      --accent: #63d2ff;
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(900px 600px at 50% 14%, rgba(28, 88, 148, 0.22), transparent 65%),
+        var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Minimal Header */
+    header {
+      padding: 36px 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      opacity: 0.88;
+      margin-bottom: 6px;
+    }
+
+    header h1 {
+      font-size: clamp(2rem, 4vw, 2.9rem);
+      line-height: 1.05;
+    }
+
+    /* Switcher Pills */
+    .switcher {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .switch-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .switch-btn:hover { color: var(--ink); }
+
+    .switch-btn.active {
+      background: rgba(99, 210, 255, 0.16);
+      color: #ffffff;
+      box-shadow: inset 0 0 0 1px rgba(99, 210, 255, 0.35);
+    }
+
+    /* Spotlight Stage */
+    .spotlight {
+      padding: 12px 0 60px;
+    }
+
+    .stage-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1.32fr) minmax(280px, 0.68fr);
+      gap: 36px;
+      align-items: center;
+    }
+
+    .artwork-stage {
+      position: relative;
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: #040912;
+      border: 1px solid var(--line);
+      box-shadow:
+        0 30px 90px rgba(0, 0, 0, 0.65),
+        0 0 80px rgba(56, 178, 240, 0.14);
+      aspect-ratio: 3 / 3.85;
+      max-height: 680px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .artwork-stage img.zoomed-piece {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+      transform: scale(1);
+      transition: transform 0.35s ease, filter 0.25s ease;
+      display: block;
+      cursor: zoom-in;
+    }
+
+    .artwork-stage img.zoomed-wall {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 44%;
+      transform: scale(1.12);
+      transition: transform 0.35s ease, filter 0.25s ease;
+      display: block;
+      cursor: zoom-in;
+    }
+
+    .acrylic-glow-veil {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(68% 72% at 50% 50%, rgba(185, 240, 255, 0.46) 0%, rgba(110, 212, 248, 0.24) 55%, rgba(40, 140, 200, 0.06) 100%);
+      mix-blend-mode: screen;
+      transition: opacity 0.25s ease;
+    }
+
+    .acrylic-frost-veil {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      backdrop-filter: blur(0.6px);
+      background: linear-gradient(180deg, rgba(220, 248, 255, 0.14), rgba(165, 232, 252, 0.08));
+      mix-blend-mode: soft-light;
+      transition: opacity 0.25s ease;
+    }
+
+    .var-zone-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      transition: background 0.2s ease;
+    }
+
+    .var-tint-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      mix-blend-mode: color;
+      transition: background 0.25s ease, opacity 0.25s ease;
+    }
+
+    .artwork-stage canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .stage-pill {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      display: inline-flex;
+      gap: 4px;
+      background: rgba(6, 13, 25, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px;
+      z-index: 3;
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+
+    /* Side Info */
+    .info-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .info-num {
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .info-col h2 {
+      font-size: clamp(1.9rem, 3vw, 2.45rem);
+      line-height: 1.08;
+      margin-top: 6px;
+    }
+
+    .info-desc {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .control-box {
+      padding: 15px 17px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .control-row strong {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover { color: var(--ink); border-color: rgba(99, 210, 255, 0.35); }
+    .preset-btn.active {
+      background: rgba(99, 210, 255, 0.16);
+      color: #fff;
+      border-color: rgba(99, 210, 255, 0.45);
+    }
+
+    .spec-minimal {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      border-top: 1px solid var(--line);
+      padding-top: 16px;
+      font-size: 13px;
+    }
+
+    .spec-line {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .spec-line span {
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .status-note {
+      font-size: 12px;
+      color: #8cb8d6;
+      background: rgba(99, 210, 255, 0.07);
+      border: 1px solid rgba(99, 210, 255, 0.16);
+      padding: 10px 13px;
+      border-radius: 10px;
+      line-height: 1.5;
+    }
+
+    /* Sections */
+    .section {
+      padding: 52px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 26px;
+    }
+
+    .section-head h2 {
+      font-size: clamp(1.65rem, 3vw, 2.2rem);
+      line-height: 1.1;
+    }
+
+    /* Ripples Time-of-Day + Internal Light Stage */
+    .ripples-study-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.55fr);
+      gap: 28px;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+
+    .ripples-stage {
+      position: relative;
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--line);
+      aspect-ratio: 4 / 3;
+      background: #040912;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+      cursor: zoom-in;
+    }
+
+    .ripples-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: opacity 0.25s ease;
+    }
+
+    /* Aligned directly over the Abyssal Ripples frame on the wall */
+    .ripples-inner-dim {
+      position: absolute;
+      left: 40.9%;
+      top: 27.3%;
+      width: 18.2%;
+      height: 36.2%;
+      pointer-events: none;
+      background: rgba(4, 12, 22, 0.62);
+      mix-blend-mode: multiply;
+      transition: opacity 0.18s ease;
+    }
+
+    .ripples-inner-glow {
+      position: absolute;
+      left: 40.5%;
+      top: 26.8%;
+      width: 19.0%;
+      height: 37.2%;
+      pointer-events: none;
+      background:
+        radial-gradient(65% 65% at 50% 48%, rgba(165, 238, 255, 0.65), rgba(70, 200, 240, 0.28) 65%, transparent 100%);
+      box-shadow: 0 0 42px rgba(105, 220, 255, 0.45);
+      mix-blend-mode: screen;
+      transition: opacity 0.18s ease;
+    }
+
+    .tod-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .tod-thumb {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .tod-thumb:hover { border-color: rgba(99, 210, 255, 0.4); transform: translateY(-2px); }
+    .tod-thumb.active { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(99, 210, 255, 0.3); }
+
+    .tod-thumb img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+    }
+
+    .tod-thumb span {
+      display: block;
+      padding: 9px 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 860px) {
+      .ripples-study-grid { grid-template-columns: 1fr; }
+      .tod-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    /* Day & Night Study */
+    .daynight-slider-card {
+      position: relative;
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--line);
+      aspect-ratio: 4 / 3;
+      background: #040912;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+      cursor: ew-resize;
+      user-select: none;
+      touch-action: none;
+      margin-bottom: 22px;
+    }
+
+    .dn-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    .dn-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 14px rgba(0, 0, 0, 0.6);
+      pointer-events: none;
+      transform: translateX(-1px);
+    }
+
+    .dn-handle {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(6, 13, 25, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+    }
+
+    .dn-badge {
+      position: absolute;
+      bottom: 16px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(6, 13, 25, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--line);
+      color: #fff;
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+
+    .dn-badge.left { left: 16px; }
+    .dn-badge.right { right: 16px; }
+
+    .dn-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .dn-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: zoom-in;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .dn-card:hover {
+      border-color: rgba(99, 210, 255, 0.42);
+      transform: translateY(-2px);
+    }
+
+    .dn-card img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+    }
+
+    .dn-card-body {
+      padding: 15px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .dn-card-body h3 { font-size: 1.35rem; }
+    .dn-card-body span { font-size: 12px; color: var(--muted); }
+
+    /* All 5 Concepts Grid */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 22px;
+    }
+
+    .art-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .art-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(99, 210, 255, 0.42);
+    }
+
+    .card-media {
+      position: relative;
+      aspect-ratio: 4 / 3.4;
+      background: #040912;
+      overflow: hidden;
+    }
+
+    .card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+
+    .card-media.zoomed-wall img {
+      object-position: 50% 44%;
+      transform: scale(1.22);
+    }
+
+    .card-media.is-detail img {
+      object-fit: cover;
+      transform: scale(1.06);
+    }
+
+    .art-card:hover .card-media img { transform: scale(1.26); }
+    .art-card:hover .card-media.is-detail img { transform: scale(1.1); }
+
+    .card-num {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(6, 13, 25, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .card-body {
+      padding: 16px 18px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .card-body h3 { font-size: 1.4rem; line-height: 1.15; }
+    .card-body span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+    /* Reference Strip */
+    .ref-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .ref-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: zoom-in;
+      transition: border-color 0.2s ease;
+    }
+
+    .ref-card:hover { border-color: rgba(99, 210, 255, 0.4); }
+
+    .ref-card img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+    }
+
+    .ref-card span {
+      display: block;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 8, 16, 0.94);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 1000;
+    }
+
+    .lightbox.open { display: flex; }
+
+    .lightbox-inner {
+      max-width: 1080px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .lightbox img {
+      max-width: 100%;
+      max-height: 80vh;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65);
+    }
+
+    .lightbox-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .lightbox-caption { color: var(--ink); font-size: 14px; }
+
+    .lightbox-close {
+      position: fixed;
+      top: 20px;
+      right: 24px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 860px) {
+      .stage-shell { grid-template-columns: 1fr; gap: 24px; }
+      .dn-pair { grid-template-columns: 1fr; }
+      .ref-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="eyebrow">Sunlit Caustics &middot; Fully Backlit</div>
+        <h1>Material &amp; Light Spotlight</h1>
+      </div>
+      <div class="switcher" role="tablist" aria-label="Material Versions">
+        <button class="switch-btn active" data-version="acrylic" role="tab">01 &middot; Soft Acrylic</button>
+        <button class="switch-btn" data-version="plastic" role="tab">02 &middot; Plastic Bags</button>
+        <button class="switch-btn" data-version="variable" role="tab">03 &middot; Variable Light</button>
+        <button class="switch-btn" data-version="hybrid" role="tab">04 &middot; Wood + Acrylic</button>
+      </div>
+    </header>
+
+    <main class="spotlight">
+      <div class="stage-shell">
+        <div class="artwork-stage" id="artworkStage"></div>
+        <aside class="info-col" id="infoCol"></aside>
+      </div>
+    </main>
+
+    <!-- Abyssal Ripples: Time of Day & Internal Light Study -->
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Concept 01 &middot; Abyssal Ripples</div>
+          <h2>Time of Day &amp; Internal Light</h2>
+        </div>
+        <div class="switcher" id="ripplesTodTabs" role="tablist" aria-label="Time of Day">
+          <button class="switch-btn active" data-tod="morning">Morning</button>
+          <button class="switch-btn" data-tod="midday">Midday</button>
+          <button class="switch-btn" data-tod="golden">Golden Hour</button>
+          <button class="switch-btn" data-tod="night">Midnight</button>
+        </div>
+      </div>
+
+      <div class="ripples-study-grid">
+        <div class="ripples-stage" id="ripplesStage">
+          <img id="ripplesWallImg" alt="Abyssal Ripples on wall" />
+          <div class="ripples-inner-dim" id="ripplesInnerDim" style="opacity: 0;"></div>
+          <div class="ripples-inner-glow" id="ripplesInnerGlow" style="opacity: 0.35;"></div>
+        </div>
+        <div class="info-col">
+          <div>
+            <div class="info-num" id="ripplesTodKicker">Morning Sun</div>
+            <h3 style="font-size:1.8rem; margin-top:4px;" id="ripplesTodTitle">Crisp Morning Grazing Light</h3>
+          </div>
+          <p class="info-desc" id="ripplesTodDesc">
+            Natural morning light glides across the wall and wood layers while the mirror backing catches the room's brightness.
+          </p>
+          <div class="control-box">
+            <div class="control-row">
+              <span>Internal LED Intensity</span>
+              <strong id="ripplesLuxVal">70%</strong>
+            </div>
+            <input type="range" id="ripplesLuxSlider" min="0" max="140" value="70" />
+          </div>
+          <div class="spec-minimal">
+            <div class="spec-line"><span>0% (Off)</span>Pure layered blue wood &amp; silvered mirror driven solely by room light</div>
+            <div class="spec-line"><span>100%–140%</span>Perimeter LEDs ignite the mirror backing and glow between wood strata</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tod-strip" id="ripplesTodStrip"></div>
+    </section>
+
+    <!-- Day & Night Room Study -->
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">24-Hour Ambience</div>
+          <h2>Day &amp; Night on Your Wall</h2>
+        </div>
+        <span style="font-size:12.5px; color:var(--muted);">Drag divider to sweep from sunlit daytime to glowing night</span>
+      </div>
+
+      <div class="daynight-slider-card" id="dnSlider">
+        <img class="dn-img" id="dnDayImg" alt="Sunlit Caustics in bright daytime living room" />
+        <img class="dn-img" id="dnNightImg" alt="Sunlit Caustics glowing at night in living room" style="clip-path: inset(0 0 0 50%);" />
+        <div class="dn-divider" id="dnDivider" style="left: 50%;"></div>
+        <div class="dn-handle" id="dnHandle" style="left: 50%;">&harr;</div>
+        <span class="dn-badge left">Daytime &middot; Natural Sun</span>
+        <span class="dn-badge right">Nighttime &middot; Backlit Glow</span>
+      </div>
+
+      <div class="dn-pair">
+        <div class="dn-card" id="dnDayCard">
+          <img id="dnDayThumb" alt="Daytime living room view" loading="lazy" />
+          <div class="dn-card-body">
+            <h3>Daytime</h3>
+            <span>Natural sunlight &amp; frosted aqua translucency</span>
+          </div>
+        </div>
+        <div class="dn-card" id="dnNightCard">
+          <img id="dnNightThumb" alt="Nighttime living room view" loading="lazy" />
+          <div class="dn-card-body">
+            <h3>Nighttime</h3>
+            <span>Full backlit sculpture &amp; soft cyan wall halo</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- All 5 Concepts Retained -->
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Full Collection</div>
+          <h2>All Five Wall Explorations</h2>
+        </div>
+        <div class="switcher" role="group" aria-label="Collection View Mode">
+          <button class="switch-btn active" data-grid-mode="wall">On Your Wall</button>
+          <button class="switch-btn" data-grid-mode="detail">Close-Up</button>
+        </div>
+      </div>
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </section>
+
+    <!-- All 4 Reference Images Retained -->
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Source Material</div>
+          <h2>References &amp; Existing Wall</h2>
+        </div>
+      </div>
+      <div class="ref-grid" id="refGrid"></div>
+    </section>
+  </div>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Expanded View">
+    <button class="lightbox-close" id="closeLightboxBtn" aria-label="Close">&times;</button>
+    <div class="lightbox-inner">
+      <img id="lightboxImg" src="" alt="" />
+      <div class="lightbox-bar">
+        <span class="lightbox-caption" id="lightboxCaption"></span>
+        <div class="switcher" id="lightboxToggle" style="display:none;">
+          <button class="switch-btn" id="lbWallBtn">On Wall</button>
+          <button class="switch-btn" id="lbDetailBtn">Close-Up</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const IMG_BASE = location.protocol === 'file:' ? './images/' : '/art-exploration/images/';
+
+    const CONCEPTS = [
+      { num: '01', title: 'Abyssal Ripples', sub: 'Mirror Back · 6 Layers', wall: 'concept1-wall.jpg', detail: 'concept1-detail.jpg' },
+      { num: '02', title: 'Sunlit Caustics', sub: 'Backlit Oak · Voronoi', wall: 'concept2-wall.jpg', detail: 'concept2-detail.jpg' },
+      { num: '03', title: 'Tidal Horizon', sub: 'Arched Mirror · 7 Strata', wall: 'concept3-wall.jpg', detail: 'concept3-detail.jpg' },
+      { num: '04', title: 'Infinity Tide Pool', sub: 'Center Mirror · 8 Rings', wall: 'concept4-wall.jpg', detail: 'concept4-detail.jpg' },
+      { num: '05', title: 'Refracted Current', sub: 'Mirror Ribbons · Halo', wall: 'concept5-wall.jpg', detail: 'concept5-detail.jpg' }
+    ];
+
+    const REFS = [
+      { img: 'ref-black-art.jpg', label: 'Layered Wood Reference' },
+      { img: 'ref-pool-caustics.jpg', label: 'Sunlit Pool Caustics' },
+      { img: 'ref-ocean-waves.jpg', label: 'Deep Ocean Swells' },
+      { img: 'ref-current-wall.jpg', label: 'Current Living Room Wall' }
+    ];
+
+    const LIGHT_PRESETS = {
+      noon:   { name: 'Sunlit Noon',   top: 95, mid: 100, bot: 85, topCol: '190,245,255', midCol: '130,228,255', botCol: '80,195,245', tint: 'rgba(150,230,255,0.08)' },
+      golden: { name: 'Golden Tide',   top: 100, mid: 72, bot: 55, topCol: '255,210,140', midCol: '125,220,235', botCol: '35,120,185', tint: 'rgba(255,188,110,0.22)' },
+      biolume:{ name: 'Bioluminescent',top: 35, mid: 100, bot: 75, topCol: '40,120,220',  midCol: '70,255,235',  botCol: '45,170,255', tint: 'rgba(40,245,220,0.18)' },
+      calm:   { name: 'Warm Sea-Glass',top: 78, mid: 82, bot: 68, topCol: '255,236,205', midCol: '200,240,238', botCol: '150,210,225', tint: 'rgba(255,224,175,0.24)' }
+    };
+
+    let activeVersion = 'acrylic'; // 'acrylic' | 'plastic' | 'variable' | 'hybrid'
+    let acrylicView = 'piece';     // 'piece' | 'wall'
+    let hybridView = 'piece';      // 'piece' | 'wall'
+    let gridMode = 'wall';         // 'wall' | 'detail'
+    let backlightLevel = 100;
+    let varPreset = 'golden';
+    let zTop = 100, zMid = 72, zBot = 55;
+    let shimmerOn = true;
+    let shimmerRaf = null;
+    let lbConcept = null;
+
+    const RIPPLES_TOD = {
+      morning: {
+        label: 'Morning',
+        kicker: 'Morning Sun · 9:00 AM',
+        title: 'Crisp Morning Grazing Light',
+        desc: 'Diagonal morning sun brightens the beige wall and door while the silvered mirror reflects airy daylight behind the 6 blue wood layers.',
+        img: 'ripples-wall-morning.jpg',
+        defaultLux: 55
+      },
+      midday: {
+        label: 'Midday',
+        kicker: 'Midday · 1:00 PM',
+        title: 'Even Daylight Clarity',
+        desc: 'Full neutral daylight brings out the subtle matte paint gradient from midnight navy at the bottom to pale ice-blue ripples at the top.',
+        img: 'ripples-wall-midday.jpg',
+        defaultLux: 45
+      },
+      golden: {
+        label: 'Golden Hour',
+        kicker: 'Golden Hour · 5:30 PM',
+        title: 'Warm Amber Reflections',
+        desc: 'Late-afternoon amber sunlight warms the mirror backing and creates a rich warm-vs-cool contrast against the teal and indigo wood cutouts.',
+        img: 'ripples-wall-golden.jpg',
+        defaultLux: 80
+      },
+      night: {
+        label: 'Midnight',
+        kicker: 'Midnight · 10:30 PM',
+        title: 'Glowing Nocturnal Sculpture',
+        desc: 'With room lights dimmed, the internal aqua and warm-white LEDs transform the shadow box into a luminous mirror-backed water lantern.',
+        img: 'ripples-wall-night.jpg',
+        defaultLux: 110
+      }
+    };
+    let activeRipplesTod = 'morning';
+    let ripplesLux = 55;
+
+    const stageEl = document.getElementById('artworkStage');
+    const infoEl = document.getElementById('infoCol');
+    const galleryGridEl = document.getElementById('galleryGrid');
+    const refGridEl = document.getElementById('refGrid');
+    const lightboxEl = document.getElementById('lightbox');
+    const lightboxImgEl = document.getElementById('lightboxImg');
+    const lightboxCaptionEl = document.getElementById('lightboxCaption');
+    const lightboxToggleEl = document.getElementById('lightboxToggle');
+    const lbWallBtn = document.getElementById('lbWallBtn');
+    const lbDetailBtn = document.getElementById('lbDetailBtn');
+
+    function stopShimmer() {
+      if (shimmerRaf) { cancelAnimationFrame(shimmerRaf); shimmerRaf = null; }
+    }
+
+    function openLightbox(src, caption, conceptObj = null, mode = 'wall') {
+      lbConcept = conceptObj;
+      lightboxImgEl.src = src;
+      lightboxImgEl.alt = caption;
+      lightboxCaptionEl.textContent = caption;
+      if (conceptObj) {
+        lightboxToggleEl.style.display = 'inline-flex';
+        lbWallBtn.classList.toggle('active', mode === 'wall');
+        lbDetailBtn.classList.toggle('active', mode === 'detail');
+      } else {
+        lightboxToggleEl.style.display = 'none';
+      }
+      lightboxEl.classList.add('open');
+    }
+
+    lbWallBtn.addEventListener('click', () => {
+      if (!lbConcept) return;
+      openLightbox(IMG_BASE + lbConcept.wall, `${lbConcept.num} · ${lbConcept.title} — On Your Wall`, lbConcept, 'wall');
+    });
+    lbDetailBtn.addEventListener('click', () => {
+      if (!lbConcept) return;
+      openLightbox(IMG_BASE + lbConcept.detail, `${lbConcept.num} · ${lbConcept.title} — Close-Up`, lbConcept, 'detail');
+    });
+    document.getElementById('closeLightboxBtn').addEventListener('click', () => lightboxEl.classList.remove('open'));
+    lightboxEl.addEventListener('click', (e) => { if (e.target === lightboxEl) lightboxEl.classList.remove('open'); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') lightboxEl.classList.remove('open'); });
+
+    function updateVariableOverlay(phase = 0) {
+      const zoneEl = document.getElementById('varZoneOverlay');
+      const tintEl = document.getElementById('varTintOverlay');
+      const imgEl = document.getElementById('varImg');
+      if (!zoneEl || !imgEl) return;
+
+      const p = LIGHT_PRESETS[varPreset];
+      const wave1 = shimmerOn ? Math.sin(phase) * 0.12 : 0;
+      const wave2 = shimmerOn ? Math.sin(phase + 2.1) * 0.14 : 0;
+      const wave3 = shimmerOn ? Math.sin(phase + 4.2) * 0.12 : 0;
+
+      const aTop = Math.max(0.02, Math.min(0.85, (zTop / 100) * 0.56 + wave1));
+      const aMid = Math.max(0.02, Math.min(0.85, (zMid / 100) * 0.56 + wave2));
+      const aBot = Math.max(0.02, Math.min(0.85, (zBot / 100) * 0.56 + wave3));
+
+      const xShift = shimmerOn ? 50 + Math.sin(phase * 0.7) * 14 : 50;
+      zoneEl.style.background = `
+        radial-gradient(85% 42% at ${xShift}% 16%, rgba(${p.topCol}, ${aTop.toFixed(3)}), transparent 75%),
+        radial-gradient(85% 44% at ${(100 - xShift).toFixed(1)}% 50%, rgba(${p.midCol}, ${aMid.toFixed(3)}), transparent 75%),
+        radial-gradient(85% 42% at ${xShift}% 84%, rgba(${p.botCol}, ${aBot.toFixed(3)}), transparent 75%)
+      `;
+      if (tintEl) {
+        tintEl.style.background = p.tint;
+        tintEl.style.opacity = ((zTop + zMid + zBot) / 300).toFixed(2);
+      }
+      const avg = (zTop + zMid + zBot) / 300;
+      imgEl.style.filter = `brightness(${(0.55 + avg * 0.72).toFixed(2)}) contrast(0.84) saturate(0.96)`;
+    }
+
+    function startShimmerLoop() {
+      stopShimmer();
+      if (activeVersion !== 'variable') return;
+      const start = performance.now();
+      function tick(now) {
+        if (activeVersion !== 'variable') return;
+        const phase = (now - start) / 1400;
+        updateVariableOverlay(phase);
+        if (shimmerOn) shimmerRaf = requestAnimationFrame(tick);
+      }
+      if (shimmerOn) shimmerRaf = requestAnimationFrame(tick);
+      else updateVariableOverlay(0);
+    }
+
+    function renderSpotlight() {
+      stopShimmer();
+      document.querySelectorAll('[data-version]').forEach(b => {
+        b.classList.toggle('active', b.dataset.version === activeVersion);
+      });
+
+      if (activeVersion === 'acrylic') {
+        const isWall = acrylicView === 'wall';
+        const src = isWall ? IMG_BASE + 'concept2-wall-day.jpg' : IMG_BASE + 'sunlit-acrylic.jpg';
+        const lum = backlightLevel / 100;
+        const filterStr = isWall
+          ? `brightness(${lum.toFixed(2)}) saturate(${(0.95 + lum * 0.15).toFixed(2)})`
+          : `brightness(${(1.14 * lum).toFixed(2)}) contrast(0.84) saturate(0.92)`;
+
+        stageEl.innerHTML = `
+          <img class="${isWall ? 'zoomed-wall' : 'zoomed-piece'}" id="acrylicImg" src="${src}" alt="Soft Translucent Laser-Cut Acrylic" style="filter: ${filterStr};" />
+          ${!isWall ? `
+            <div class="acrylic-glow-veil" id="acrylicGlowVeil" style="opacity: ${Math.min(1, 0.72 * lum).toFixed(2)};"></div>
+            <div class="acrylic-frost-veil" id="acrylicFrostVeil" style="opacity: ${Math.min(1, 0.85 * lum).toFixed(2)};"></div>
+          ` : ''}
+          <div class="stage-pill">
+            <button class="pill-btn ${!isWall ? 'active' : ''}" data-aview="piece">Zoomed Piece</button>
+            <button class="pill-btn ${isWall ? 'active' : ''}" data-aview="wall">On Your Wall</button>
+          </div>
+        `;
+
+        document.getElementById('acrylicImg').addEventListener('click', () => {
+          openLightbox(src, `Version 01 · Soft Translucent Acrylic (${isWall ? 'On Your Wall' : 'Close-Up'})`);
+        });
+        stageEl.querySelectorAll('[data-aview]').forEach(btn => {
+          btn.addEventListener('click', () => { acrylicView = btn.dataset.aview; renderSpotlight(); });
+        });
+
+        infoEl.innerHTML = `
+          <div>
+            <div class="info-num">Version 01 &middot; Laser-Cut Acrylic</div>
+            <h2>Soft Translucent Acrylic</h2>
+          </div>
+          <p class="info-desc">
+            Laser-cut sheets of whisper-thin, frosted &amp; translucent pale-aqua, sea-glass, and clear acrylic stacked over a fully lit white LED back panel — diffusing light softly with airy transparency.
+          </p>
+          <div class="control-box">
+            <div class="control-row">
+              <span>Full-Panel Backlight</span>
+              <strong id="luxLabel">${backlightLevel}%</strong>
+            </div>
+            <input type="range" id="luxSlider" min="55" max="135" value="${backlightLevel}" />
+          </div>
+          <div class="spec-minimal">
+            <div class="spec-line"><span>Backlight</span>Full-surface 5000K LED light panel behind a matte opal diffuser</div>
+            <div class="spec-line"><span>Layers</span>4–5 laser-cut 2–3mm satin/frosted transparent acrylic sheets</div>
+            <div class="spec-line"><span>Optical Effect</span>Airy frosted diffusion, soft overlapping blue tints, luminous transparency</div>
+          </div>
+        `;
+
+        const slider = document.getElementById('luxSlider');
+        const label = document.getElementById('luxLabel');
+        slider.addEventListener('input', () => {
+          backlightLevel = Number(slider.value);
+          label.textContent = backlightLevel + '%';
+          const l = backlightLevel / 100;
+          const img = document.getElementById('acrylicImg');
+          if (img) img.style.filter = acrylicView === 'wall'
+            ? `brightness(${l.toFixed(2)}) saturate(${(0.95 + l * 0.15).toFixed(2)})`
+            : `brightness(${(1.14 * l).toFixed(2)}) contrast(0.84) saturate(0.92)`;
+          const glow = document.getElementById('acrylicGlowVeil');
+          const frost = document.getElementById('acrylicFrostVeil');
+          if (glow) glow.style.opacity = Math.min(1, 0.72 * l).toFixed(2);
+          if (frost) frost.style.opacity = Math.min(1, 0.85 * l).toFixed(2);
+        });
+      } else if (activeVersion === 'plastic') {
+        stageEl.innerHTML = `<canvas id="plasticCanvas" width="900" height="1040"></canvas>`;
+        drawPlasticLightbox();
+
+        infoEl.innerHTML = `
+          <div>
+            <div class="info-num">Version 02 &middot; Hand-Cut Plastic Film</div>
+            <h2>Painted Plastic Bag Caustics</h2>
+          </div>
+          <p class="info-desc">
+            Translucent white plastic bags hand-painted in watery blue washes and hand-cut into organic water webs, layered directly over a fully lit white LED back panel.
+          </p>
+          <div class="control-box">
+            <div class="control-row">
+              <span>Full-Panel Backlight</span>
+              <strong id="luxLabel">${backlightLevel}%</strong>
+            </div>
+            <input type="range" id="luxSlider" min="55" max="135" value="${backlightLevel}" />
+          </div>
+          <div class="spec-minimal">
+            <div class="spec-line"><span>Backlight</span>Uniform edge-to-edge white LED panel illuminating 100% of the canvas</div>
+            <div class="spec-line"><span>Layers</span>4–5 hand-cut white HDPE/LDPE plastic bag sheets in translucent blue washes</div>
+            <div class="spec-line"><span>Optical Effect</span>Soft crinkled translucency, organic hand-cut edges, luminous watercolor glow</div>
+          </div>
+          <div class="status-note">
+            Interactive backlit film study — photorealistic render available once image-generator quota resets (~2h45m).
+          </div>
+        `;
+
+        const slider = document.getElementById('luxSlider');
+        const label = document.getElementById('luxLabel');
+        slider.addEventListener('input', () => {
+          backlightLevel = Number(slider.value);
+          label.textContent = backlightLevel + '%';
+          drawPlasticLightbox();
+        });
+      } else if (activeVersion === 'hybrid') {
+        const isWall = hybridView === 'wall';
+        const src = isWall ? IMG_BASE + 'hybrid-wood-acrylic-wall.jpg' : IMG_BASE + 'hybrid-wood-acrylic-detail.jpg';
+        const lum = backlightLevel / 100;
+
+        stageEl.innerHTML = `
+          <img
+            class="${isWall ? 'zoomed-wall' : 'zoomed-piece'}"
+            id="hybridImg"
+            src="${src}"
+            alt="Wood and Translucent Acrylic over Mirror"
+            style="filter: brightness(${(0.96 + (lum - 1) * 0.55).toFixed(2)}) saturate(${(1.0 + (lum - 1) * 0.25).toFixed(2)});"
+          />
+          ${!isWall ? `<div class="acrylic-glow-veil" id="hybridGlowVeil" style="opacity: ${Math.max(0, Math.min(0.85, (lum - 0.5) * 0.72)).toFixed(2)};"></div>` : ''}
+          <div class="stage-pill">
+            <button class="pill-btn ${!isWall ? 'active' : ''}" data-hview="piece">Zoomed Piece</button>
+            <button class="pill-btn ${isWall ? 'active' : ''}" data-hview="wall">On Your Wall</button>
+          </div>
+        `;
+
+        document.getElementById('hybridImg').addEventListener('click', () => {
+          openLightbox(src, `Version 04 · Wood + Translucent Acrylic over Mirror (${isWall ? 'On Your Wall' : 'Close-Up'})`);
+        });
+        stageEl.querySelectorAll('[data-hview]').forEach(btn => {
+          btn.addEventListener('click', () => { hybridView = btn.dataset.hview; renderSpotlight(); });
+        });
+
+        infoEl.innerHTML = `
+          <div>
+            <div class="info-num">Version 04 &middot; Hybrid Multi-Material</div>
+            <h2>Wood + Acrylic over Mirror</h2>
+          </div>
+          <p class="info-desc">
+            Combines grounded matte painted birch-wood ripple strata with floating, frosted translucent blue acrylic caustic layers — all suspended over a full-height silvered mirror backing.
+          </p>
+          <div class="control-box">
+            <div class="control-row">
+              <span>Internal Light Intensity</span>
+              <strong id="luxLabel">${backlightLevel}%</strong>
+            </div>
+            <input type="range" id="luxSlider" min="40" max="140" value="${backlightLevel}" />
+          </div>
+          <div class="spec-minimal">
+            <div class="spec-line"><span>Wood Strata</span>3 matte painted birch layers (midnight navy → ocean teal) anchoring the base &amp; shadows</div>
+            <div class="spec-line"><span>Acrylic Strata</span>3 frosted translucent aqua/cyan acrylic layers refracting light above &amp; between wood</div>
+            <div class="spec-line"><span>Backing</span>Full silvered mirror doubling both the crisp wood silhouettes and glowing acrylic edges</div>
+          </div>
+        `;
+
+        const slider = document.getElementById('luxSlider');
+        const label = document.getElementById('luxLabel');
+        slider.addEventListener('input', () => {
+          backlightLevel = Number(slider.value);
+          label.textContent = backlightLevel + '%';
+          const l = backlightLevel / 100;
+          const img = document.getElementById('hybridImg');
+          if (img) img.style.filter = `brightness(${(0.96 + (l - 1) * 0.55).toFixed(2)}) saturate(${(1.0 + (l - 1) * 0.25).toFixed(2)})`;
+          const g = document.getElementById('hybridGlowVeil');
+          if (g) g.style.opacity = Math.max(0, Math.min(0.85, (l - 0.5) * 0.72)).toFixed(2);
+        });
+      } else {
+        // Version 03: Variable Multi-Zone Light
+        stageEl.innerHTML = `
+          <img class="zoomed-piece" id="varImg" src="${IMG_BASE + 'sunlit-acrylic.jpg'}" alt="Variable Multi-Zone Backlit Caustics" />
+          <div class="var-tint-overlay" id="varTintOverlay"></div>
+          <div class="var-zone-overlay" id="varZoneOverlay"></div>
+          <div class="acrylic-frost-veil" style="opacity:0.7;"></div>
+          <div class="stage-pill">
+            <button class="pill-btn ${shimmerOn ? 'active' : ''}" id="shimmerToggleBtn">${shimmerOn ? 'Shimmer: On' : 'Shimmer: Off'}</button>
+          </div>
+        `;
+
+        document.getElementById('shimmerToggleBtn').addEventListener('click', () => {
+          shimmerOn = !shimmerOn;
+          renderSpotlight();
+        });
+
+        infoEl.innerHTML = `
+          <div>
+            <div class="info-num">Version 03 &middot; Multi-Zone Tunable LED</div>
+            <h2>Variable Light Caustics</h2>
+          </div>
+          <p class="info-desc">
+            Addressable RGBW LED matrix behind the frosted acrylic layers — vary brightness and color temperature independently across top, middle, and bottom zones, or run a slow living water shimmer.
+          </p>
+          <div class="preset-row" id="presetRow">
+            ${Object.entries(LIGHT_PRESETS).map(([k, v]) => `
+              <button class="preset-btn ${varPreset === k ? 'active' : ''}" data-preset="${k}">${v.name}</button>
+            `).join('')}
+          </div>
+          <div class="control-box">
+            <div class="control-row"><span>Top Horizon Zone</span><strong id="zTopVal">${zTop}%</strong></div>
+            <input type="range" id="zTopSlider" min="10" max="100" value="${zTop}" />
+            <div class="control-row"><span>Mid Current Zone</span><strong id="zMidVal">${zMid}%</strong></div>
+            <input type="range" id="zMidSlider" min="10" max="100" value="${zMid}" />
+            <div class="control-row"><span>Deep Base Zone</span><strong id="zBotVal">${zBot}%</strong></div>
+            <input type="range" id="zBotSlider" min="10" max="100" value="${zBot}" />
+          </div>
+          <div class="spec-minimal">
+            <div class="spec-line"><span>Hardware</span>WLED / ESP32 + high-density SK6812 RGBW LED grid behind opal acrylic</div>
+            <div class="spec-line"><span>Daily Cycle</span>Auto-shifts from crisp daylight cyan to warm golden-hour &amp; soft night glow</div>
+          </div>
+        `;
+
+        infoEl.querySelectorAll('[data-preset]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            varPreset = btn.dataset.preset;
+            const p = LIGHT_PRESETS[varPreset];
+            zTop = p.top; zMid = p.mid; zBot = p.bot;
+            renderSpotlight();
+          });
+        });
+
+        const bindZone = (id, valId, setter) => {
+          const el = document.getElementById(id);
+          const vEl = document.getElementById(valId);
+          el.addEventListener('input', () => {
+            const v = Number(el.value);
+            setter(v);
+            vEl.textContent = v + '%';
+            if (!shimmerOn) updateVariableOverlay(0);
+          });
+        };
+        bindZone('zTopSlider', 'zTopVal', v => { zTop = v; });
+        bindZone('zMidSlider', 'zMidVal', v => { zMid = v; });
+        bindZone('zBotSlider', 'zBotVal', v => { zBot = v; });
+
+        startShimmerLoop();
+      }
+    }
+
+    function initDayNight() {
+      const daySrc = IMG_BASE + 'concept2-wall-day.jpg';
+      const nightSrc = IMG_BASE + 'concept2-wall-night.jpg';
+      document.getElementById('dnDayImg').src = daySrc;
+      document.getElementById('dnNightImg').src = nightSrc;
+      document.getElementById('dnDayThumb').src = daySrc;
+      document.getElementById('dnNightThumb').src = nightSrc;
+
+      document.getElementById('dnDayCard').addEventListener('click', () => openLightbox(daySrc, 'Daytime — Natural Sunlight on Your Wall'));
+      document.getElementById('dnNightCard').addEventListener('click', () => openLightbox(nightSrc, 'Nighttime — Fully Backlit Glow on Your Wall'));
+
+      const wrap = document.getElementById('dnSlider');
+      const nightImg = document.getElementById('dnNightImg');
+      const divider = document.getElementById('dnDivider');
+      const handle = document.getElementById('dnHandle');
+      let dragging = false;
+
+      function update(clientX) {
+        const rect = wrap.getBoundingClientRect();
+        const pct = Math.max(4, Math.min(96, ((clientX - rect.left) / rect.width) * 100));
+        nightImg.style.clipPath = `inset(0 0 0 ${pct}%)`;
+        divider.style.left = `${pct}%`;
+        handle.style.left = `${pct}%`;
+      }
+
+      wrap.addEventListener('pointerdown', e => { dragging = true; wrap.setPointerCapture(e.pointerId); update(e.clientX); });
+      wrap.addEventListener('pointermove', e => { if (dragging) update(e.clientX); });
+      wrap.addEventListener('pointerup', () => { dragging = false; });
+      wrap.addEventListener('pointercancel', () => { dragging = false; });
+    }
+
+    function renderGrid() {
+      document.querySelectorAll('[data-grid-mode]').forEach(b => {
+        b.classList.toggle('active', b.dataset.gridMode === gridMode);
+      });
+      galleryGridEl.innerHTML = CONCEPTS.map((c, idx) => `
+        <article class="art-card" data-idx="${idx}">
+          <div class="card-media ${gridMode === 'detail' ? 'is-detail' : 'zoomed-wall'}">
+            <img src="${IMG_BASE + (gridMode === 'detail' ? c.detail : c.wall)}" alt="${c.title}" loading="lazy" />
+            <span class="card-num">${c.num}</span>
+          </div>
+          <div class="card-body">
+            <h3>${c.title}</h3>
+            <span>${c.sub}</span>
+          </div>
+        </article>
+      `).join('');
+      galleryGridEl.querySelectorAll('.art-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const c = CONCEPTS[Number(card.dataset.idx)];
+          const src = IMG_BASE + (gridMode === 'detail' ? c.detail : c.wall);
+          openLightbox(src, `${c.num} · ${c.title} — ${gridMode === 'detail' ? 'Close-Up' : 'On Your Wall'}`, c, gridMode);
+        });
+      });
+    }
+
+    function renderRefs() {
+      refGridEl.innerHTML = REFS.map((r, idx) => `
+        <div class="ref-card" data-ridx="${idx}">
+          <img src="${IMG_BASE + r.img}" alt="${r.label}" loading="lazy" />
+          <span>${r.label}</span>
+        </div>
+      `).join('');
+      refGridEl.querySelectorAll('.ref-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const r = REFS[Number(card.dataset.ridx)];
+          openLightbox(IMG_BASE + r.img, r.label);
+        });
+      });
+    }
+
+    function drawPlasticLightbox() {
+      const canvas = document.getElementById('plasticCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height, lum = backlightLevel / 100;
+      ctx.fillStyle = '#050c18';
+      ctx.fillRect(0, 0, W, H);
+      const padX = 56, padY = 48, fw = W - padX * 2, fh = H - padY * 2, border = 20;
+
+      ctx.save();
+      ctx.shadowColor = `rgba(110, 220, 255, ${Math.min(0.55, 0.34 * lum)})`;
+      ctx.shadowBlur = 70;
+      ctx.fillStyle = '#c8b496';
+      ctx.fillRect(padX, padY, fw, fh);
+      ctx.restore();
+
+      const oakGrad = ctx.createLinearGradient(padX, padY, padX + fw, padY + fh);
+      oakGrad.addColorStop(0, '#c8a983'); oakGrad.addColorStop(0.5, '#b6946d'); oakGrad.addColorStop(1, '#9e7d58');
+      ctx.fillStyle = oakGrad;
+      ctx.fillRect(padX, padY, fw, fh);
+
+      const ix = padX + border, iy = padY + border, iw = fw - border * 2, ih = fh - border * 2;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(ix, iy, iw, ih); ctx.clip();
+
+      const bgGrad = ctx.createRadialGradient(ix + iw * 0.5, iy + ih * 0.48, 40, ix + iw * 0.5, iy + ih * 0.5, iw * 0.85);
+      const bright = Math.min(255, Math.round(238 * lum)), brightB = Math.min(255, Math.round(255 * lum));
+      bgGrad.addColorStop(0, `rgb(${bright}, ${Math.min(255, Math.round(252 * lum))}, ${brightB})`);
+      bgGrad.addColorStop(1, `rgb(${Math.min(255, Math.round(190 * lum))}, ${Math.min(255, Math.round(236 * lum))}, ${brightB})`);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(ix, iy, iw, ih);
+
+      function mulberry32(a) {
+        return function() {
+          let t = a += 0x6D2B79F5;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      const layers = [
+        { seed: 11, color: `rgba(12, 82, 158, ${0.42 / Math.max(0.75, lum * 0.88)})`, holes: 26, rMin: 38, rMax: 105, blur: 6 },
+        { seed: 29, color: `rgba(18, 132, 198, ${0.40 / Math.max(0.75, lum * 0.9)})`, holes: 32, rMin: 30, rMax: 90, blur: 4 },
+        { seed: 47, color: `rgba(42, 178, 224, ${0.36 / Math.max(0.75, lum * 0.92)})`, holes: 38, rMin: 26, rMax: 78, blur: 2 },
+        { seed: 73, color: `rgba(140, 222, 245, ${0.34 / Math.max(0.75, lum * 0.94)})`, holes: 44, rMin: 22, rMax: 68, blur: 1 }
+      ];
+
+      layers.forEach((layer) => {
+        const off = document.createElement('canvas');
+        off.width = iw; off.height = ih;
+        const octx = off.getContext('2d');
+        const rand = mulberry32(layer.seed);
+        octx.fillStyle = layer.color;
+        octx.fillRect(0, 0, iw, ih);
+        for (let i = 0; i < 18; i++) {
+          const px = rand() * iw, py = rand() * ih, pr = 90 + rand() * 190;
+          const g = octx.createRadialGradient(px, py, 10, px, py, pr);
+          g.addColorStop(0, layer.color); g.addColorStop(1, 'rgba(0,0,0,0)');
+          octx.fillStyle = g; octx.fillRect(0, 0, iw, ih);
+        }
+        octx.globalCompositeOperation = 'destination-out';
+        for (let h = 0; h < layer.holes; h++) {
+          const cx = rand() * iw, cy = rand() * ih;
+          const baseR = layer.rMin + rand() * (layer.rMax - layer.rMin);
+          const pts = 9;
+          octx.beginPath();
+          for (let p = 0; p <= pts; p++) {
+            const ang = (p / pts) * Math.PI * 2;
+            const wobble = 0.68 + rand() * 0.56;
+            const rx = cx + Math.cos(ang) * baseR * wobble * 1.15;
+            const ry = cy + Math.sin(ang) * baseR * wobble * 0.85;
+            if (p === 0) octx.moveTo(rx, ry);
+            else octx.quadraticCurveTo(cx + Math.cos(ang - 0.3) * baseR * 0.95, cy + Math.sin(ang - 0.3) * baseR * 0.85, rx, ry);
+          }
+          octx.closePath(); octx.fill();
+        }
+        ctx.save();
+        ctx.shadowColor = 'rgba(4, 30, 62, 0.25)'; ctx.shadowBlur = layer.blur * 2;
+        ctx.drawImage(off, ix, iy);
+        ctx.restore();
+      });
+
+      const crinkleRand = mulberry32(99);
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      for (let c = 0; c < 42; c++) {
+        const x1 = ix + crinkleRand() * iw, y1 = iy + crinkleRand() * ih;
+        const len = 60 + crinkleRand() * 180, ang = (crinkleRand() - 0.5) * 1.6;
+        ctx.strokeStyle = `rgba(220, 248, 255, ${0.06 + crinkleRand() * 0.08})`;
+        ctx.lineWidth = 1 + crinkleRand() * 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo(
+          x1 + Math.cos(ang) * len * 0.5 + (crinkleRand() - 0.5) * 28,
+          y1 + Math.sin(ang) * len * 0.5 + (crinkleRand() - 0.5) * 28,
+          x1 + Math.cos(ang) * len, y1 + Math.sin(ang) * len
+        );
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(0, 20, 40, 0.22)'; ctx.lineWidth = 8; ctx.strokeRect(ix, iy, iw, ih);
+      ctx.restore();
+    }
+
+    document.querySelectorAll('[data-version]').forEach(btn => {
+      btn.addEventListener('click', () => { activeVersion = btn.dataset.version; renderSpotlight(); });
+    });
+    document.querySelectorAll('[data-grid-mode]').forEach(btn => {
+      btn.addEventListener('click', () => { gridMode = btn.dataset.gridMode; renderGrid(); });
+    });
+
+    function updateRipplesInternalLight() {
+      const dimEl = document.getElementById('ripplesInnerDim');
+      const glowEl = document.getElementById('ripplesInnerGlow');
+      const valEl = document.getElementById('ripplesLuxVal');
+      if (valEl) valEl.textContent = ripplesLux + '%';
+      // 0% -> dark unlit interior (dim opacity ~0.78, glow 0); 70% -> neutral; 140% -> bright backlit glow
+      if (dimEl) {
+        const dimOpacity = ripplesLux < 70 ? ((70 - ripplesLux) / 70) * 0.78 : 0;
+        dimEl.style.opacity = dimOpacity.toFixed(2);
+      }
+      if (glowEl) {
+        const glowOpacity = ripplesLux > 40 ? ((ripplesLux - 40) / 100) * 0.85 : 0;
+        glowEl.style.opacity = Math.min(0.95, glowOpacity).toFixed(2);
+      }
+    }
+
+    function renderRipplesStudy() {
+      const t = RIPPLES_TOD[activeRipplesTod];
+      const imgEl = document.getElementById('ripplesWallImg');
+      imgEl.src = IMG_BASE + t.img;
+      document.getElementById('ripplesTodKicker').textContent = t.kicker;
+      document.getElementById('ripplesTodTitle').textContent = t.title;
+      document.getElementById('ripplesTodDesc').textContent = t.desc;
+      document.getElementById('ripplesLuxSlider').value = ripplesLux;
+
+      document.querySelectorAll('#ripplesTodTabs [data-tod]').forEach(b => {
+        b.classList.toggle('active', b.dataset.tod === activeRipplesTod);
+      });
+
+      const strip = document.getElementById('ripplesTodStrip');
+      strip.innerHTML = Object.entries(RIPPLES_TOD).map(([key, item]) => `
+        <div class="tod-thumb ${key === activeRipplesTod ? 'active' : ''}" data-tod-card="${key}">
+          <img src="${IMG_BASE + item.img}" alt="Abyssal Ripples — ${item.label}" loading="lazy" />
+          <span>${item.label}</span>
+        </div>
+      `).join('');
+
+      strip.querySelectorAll('[data-tod-card]').forEach(card => {
+        card.addEventListener('click', () => {
+          activeRipplesTod = card.dataset.todCard;
+          ripplesLux = RIPPLES_TOD[activeRipplesTod].defaultLux;
+          renderRipplesStudy();
+        });
+      });
+
+      updateRipplesInternalLight();
+    }
+
+    document.querySelectorAll('#ripplesTodTabs [data-tod]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeRipplesTod = btn.dataset.tod;
+        ripplesLux = RIPPLES_TOD[activeRipplesTod].defaultLux;
+        renderRipplesStudy();
+      });
+    });
+
+    document.getElementById('ripplesLuxSlider').addEventListener('input', (e) => {
+      ripplesLux = Number(e.target.value);
+      updateRipplesInternalLight();
+    });
+
+    document.getElementById('ripplesStage').addEventListener('click', () => {
+      const t = RIPPLES_TOD[activeRipplesTod];
+      openLightbox(IMG_BASE + t.img, `Abyssal Ripples — ${t.kicker} (Internal Light ${ripplesLux}%)`);
+    });
+
+    initDayNight();
+    renderRipplesStudy();
+    renderSpotlight();
+    renderGrid();
+    renderRefs();
+  </script>
+</body>
+</html>
