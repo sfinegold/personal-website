@@ -1792,6 +1792,13 @@
       else if (value.startsWith('saved:')) loadWorkout(getSavedWorkouts().find(w => w.name === value.slice(6)));
     }
 
+    // Used by updates.js: a reload must not stop a workout, close a pop-up or drop an unsaved edit.
+    window.canReloadNow = () => !workoutActive
+      && !document.getElementById('timer').classList.contains('active')
+      && !document.querySelector('dialog[open]')
+      && !document.activeElement?.matches('input, select, textarea')
+      && (!loadedWorkoutSignature || currentWorkoutSignature() === loadedWorkoutSignature);
+
     window.addEventListener('workout-data-changed', event => {
       const wasClean = !loadedWorkoutSignature || currentWorkoutSignature() === loadedWorkoutSignature;
       renderRecentWorkouts(); renderSavedWorkoutList(); renderWorkoutPicker(); initRehab();
@@ -1814,5 +1821,6 @@
   <script>
     if (location.hash === '#calendar') showTab('calendar');
   </script>
+  <script src="/workout-timer/updates.js"></script>
 </body>
 </html>
