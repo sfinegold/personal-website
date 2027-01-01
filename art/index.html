@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Art — Sam Finegold</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060d19'/%3E%3Cpath d='M10 22c7-5 15 5 22 0s15 5 22 0' stroke='%239ee6ff' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M10 34c7-5 15 5 22 0s15 5 22 0' stroke='%232ea4e0' stroke-width='4.5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M10 46c7-5 15 5 22 0s15 5 22 0' stroke='%2312578a' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #060d19;
+      --surface: rgba(13, 25, 44, 0.65);
+      --line: rgba(155, 212, 245, 0.13);
+      --ink: #eef6fc;
+      --muted: #88a3ba;
+      --accent: #63d2ff;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(900px 560px at 50% 0%, rgba(28, 88, 148, 0.2), transparent 65%),
+        var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    header {
+      padding: 52px 0 36px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      opacity: 0.88;
+      margin-bottom: 8px;
+    }
+
+    header h1 {
+      font-size: clamp(2.4rem, 5vw, 3.4rem);
+      line-height: 1.04;
+    }
+
+    .lead {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 560px;
+    }
+
+    /* Project Sections */
+    .projects {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .project {
+      padding: 44px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .project:last-child {
+      border-bottom: none;
+      padding-bottom: 72px;
+    }
+
+    .project-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px 20px;
+      margin-bottom: 12px;
+    }
+
+    .project-title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .project h2 {
+      font-size: clamp(1.75rem, 3.2vw, 2.25rem);
+      line-height: 1.12;
+    }
+
+    .status {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .detail-link {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(99, 210, 255, 0.28);
+      background: rgba(99, 210, 255, 0.06);
+      transition: all 0.18s ease;
+    }
+
+    .detail-link:hover {
+      background: rgba(99, 210, 255, 0.15);
+      border-color: rgba(99, 210, 255, 0.55);
+      transform: translateX(2px);
+    }
+
+    .project-desc {
+      color: var(--muted);
+      font-size: 14.5px;
+      max-width: 680px;
+      margin-bottom: 22px;
+    }
+
+    /* Image Grids */
+    .img-row {
+      display: grid;
+      gap: 14px;
+    }
+
+    .img-row.cols-2 {
+      grid-template-columns: 1.35fr 0.65fr;
+    }
+
+    .img-row.cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .thumb {
+      position: relative;
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: #040912;
+      cursor: zoom-in;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .thumb:hover {
+      border-color: rgba(99, 210, 255, 0.45);
+      transform: translateY(-2px);
+    }
+
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      aspect-ratio: 4 / 3.2;
+      object-fit: cover;
+      display: block;
+    }
+
+    .thumb.portrait img {
+      aspect-ratio: 3 / 3.4;
+      object-fit: cover;
+    }
+
+    .img-row.cols-2 .thumb img {
+      aspect-ratio: auto;
+      height: 360px;
+    }
+
+    .thumb-cap {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(6, 13, 25, 0.76);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--line);
+      font-size: 11px;
+      color: var(--ink);
+      letter-spacing: 0.03em;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 8, 16, 0.94);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 1000;
+    }
+
+    .lightbox.open { display: flex; }
+
+    .lightbox-inner {
+      max-width: 1060px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .lightbox img {
+      max-width: 100%;
+      max-height: 82vh;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65);
+    }
+
+    .lightbox-caption {
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    .lightbox-close {
+      position: fixed;
+      top: 20px;
+      right: 24px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 760px) {
+      header { padding: 36px 0 26px; }
+      .project { padding: 32px 0; }
+      .img-row.cols-2,
+      .img-row.cols-3 {
+        grid-template-columns: 1fr;
+      }
+      .img-row.cols-2 .thumb img {
+        height: auto;
+        aspect-ratio: 4 / 3;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">Sam Finegold &middot; Studio Archive</div>
+      <h1>Art</h1>
+      <p class="lead">
+        A running repository of light sculptures, stained-glass studies, and pieces I'm building or thinking about making next.
+      </p>
+    </header>
+
+    <main class="projects" id="projects"></main>
+  </div>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Expanded Image">
+    <button class="lightbox-close" id="closeLightboxBtn" aria-label="Close">&times;</button>
+    <div class="lightbox-inner">
+      <img id="lightboxImg" src="" alt="" />
+      <div class="lightbox-caption" id="lightboxCaption"></div>
+    </div>
+  </div>
+
+  <script>
+    const isFile = location.protocol === 'file:';
+    const ART_IMG = isFile ? './images/' : '/art/images/';
+    const EXP_IMG = isFile ? '../art-exploration/images/' : '/art-exploration/images/';
+    const EXP_LINK = isFile ? '../art-exploration/index.html' : '/art-exploration';
+
+    const PROJECTS = [
+      {
+        title: 'Hexagon Stained Glass',
+        status: 'On the Wall',
+        description:
+          'A backlit geometric stained-glass wall sculpture currently hanging in the living room — warm amber, sea-glass green, and deep teal cells arranged in an organic faceted honeycomb grid that glows softly in the evening.',
+        cols: 'cols-2',
+        images: [
+          { src: ART_IMG + 'hexagon-stained-glass.jpg', caption: 'Living room wall' },
+          { src: ART_IMG + 'hexagon-detail.jpg', caption: 'Backlit cell detail' }
+        ]
+      },
+      {
+        title: 'Pool Water Stained Glass',
+        status: 'In Exploration',
+        link: EXP_LINK,
+        linkLabel: 'Explore full study',
+        description:
+          'Exploring sunlit swimming-pool caustics through translucent layers over a fully lit back panel — comparing precision laser-cut frosted blue acrylic against hand-painted, hand-cut white plastic film, plus variable multi-zone lighting across day and night.',
+        cols: 'cols-3',
+        images: [
+          { src: EXP_IMG + 'sunlit-acrylic.jpg', caption: 'Backlit translucent acrylic' },
+          { src: EXP_IMG + 'concept2-wall-day.jpg', caption: 'Daytime on the wall' },
+          { src: EXP_IMG + 'concept2-wall-night.jpg', caption: 'Nighttime backlit glow' }
+        ]
+      },
+      {
+        title: 'Ocean Stained Glass',
+        status: 'In Exploration',
+        link: EXP_LINK + '#ripples',
+        linkLabel: 'Explore full study',
+        description:
+          'Horizontal laser-cut layers of painted wood and frosted blue acrylic stacked over a full-height silvered mirror backing. Inspired by layered wood-on-glass ripples, designed to shift with natural light across the day and glow from within at night.',
+        cols: 'cols-3',
+        images: [
+          { src: EXP_IMG + 'concept1-detail.jpg', caption: 'Layered blue wood over mirror' },
+          { src: EXP_IMG + 'hybrid-wood-acrylic-detail.jpg', caption: 'Wood + acrylic hybrid' },
+          { src: EXP_IMG + 'ripples-wall-night.jpg', caption: 'Nighttime internal light' }
+        ]
+      }
+    ];
+
+    const projectsEl = document.getElementById('projects');
+    const lightboxEl = document.getElementById('lightbox');
+    const lightboxImgEl = document.getElementById('lightboxImg');
+    const lightboxCaptionEl = document.getElementById('lightboxCaption');
+
+    function openLightbox(src, caption) {
+      lightboxImgEl.src = src;
+      lightboxImgEl.alt = caption;
+      lightboxCaptionEl.textContent = caption;
+      lightboxEl.classList.add('open');
+    }
+
+    document.getElementById('closeLightboxBtn').addEventListener('click', () => lightboxEl.classList.remove('open'));
+    lightboxEl.addEventListener('click', (e) => { if (e.target === lightboxEl) lightboxEl.classList.remove('open'); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') lightboxEl.classList.remove('open'); });
+
+    projectsEl.innerHTML = PROJECTS.map((p, pIdx) => `
+      <section class="project">
+        <div class="project-head">
+          <div class="project-title-wrap">
+            <h2>${p.title}</h2>
+            <span class="status">${p.status}</span>
+          </div>
+          ${p.link ? `<a class="detail-link" href="${p.link}">${p.linkLabel} &rarr;</a>` : ''}
+        </div>
+        <p class="project-desc">${p.description}</p>
+        <div class="img-row ${p.cols}">
+          ${p.images.map((im, iIdx) => `
+            <div class="thumb" data-p="${pIdx}" data-i="${iIdx}">
+              <img src="${im.src}" alt="${p.title} — ${im.caption}" loading="lazy" />
+              <span class="thumb-cap">${im.caption}</span>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+    `).join('');
+
+    projectsEl.querySelectorAll('.thumb').forEach(el => {
+      el.addEventListener('click', () => {
+        const p = PROJECTS[Number(el.dataset.p)];
+        const im = p.images[Number(el.dataset.i)];
+        openLightbox(im.src, `${p.title} — ${im.caption}`);
+      });
+    });
+  </script>
+</body>
+</html>

@@ -733,7 +733,7 @@
   <div class="wrap">
     <header>
       <div>
-        <div class="eyebrow">Sunlit Caustics &middot; Fully Backlit</div>
+        <div class="eyebrow"><a href="/art" id="backToArt" style="color:inherit; text-decoration:none;">&larr; Art Archive</a> &middot; Sunlit Caustics &amp; Ripples</div>
         <h1>Material &amp; Light Spotlight</h1>
       </div>
       <div class="switcher" role="tablist" aria-label="Material Versions">
@@ -752,7 +752,7 @@
     </main>
 
     <!-- Abyssal Ripples: Time of Day & Internal Light Study -->
-    <section class="section">
+    <section class="section" id="ripples">
       <div class="section-head">
         <div>
           <div class="eyebrow">Concept 01 &middot; Abyssal Ripples</div>
@@ -878,6 +878,10 @@
 
   <script>
     const IMG_BASE = location.protocol === 'file:' ? './images/' : '/art-exploration/images/';
+    if (location.protocol === 'file:') {
+      const back = document.getElementById('backToArt');
+      if (back) back.href = '../art/index.html';
+    }
 
     const CONCEPTS = [
       { num: '01', title: 'Abyssal Ripples', sub: 'Mirror Back · 6 Layers', wall: 'concept1-wall.jpg', detail: 'concept1-detail.jpg' },
