@@ -48,6 +48,8 @@
     .row-add select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 1rem; cursor: pointer; }
     .row-add:focus-within { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 10px; }
     .pick.round-rest { min-height: 44px; padding: 0 44px 0 12px; border-width: 1px 0; border-radius: 0; background: var(--surface); font-size: .95rem; font-weight: 400; }
+    .pick.round-rest[hidden] { display: none; }
+    .editor-wrap:has(.round-rest[hidden]) { border-bottom: 1px solid var(--line); }
     .row-dialog { width: min(480px, calc(100% - 28px)); max-height: calc(100dvh - 24px); margin: auto; padding: 20px; overflow-y: auto; color: var(--text); background: white; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 20px 80px #15243b30; }
     .row-dialog::backdrop { background: #15243b60; }
     .row-dialog h2:focus { outline: none; }
@@ -367,7 +369,7 @@
       </div>
       <div class="editor-wrap">
         <div class="exercise-list" id="exercise-list" role="group" aria-label="Workout exercises"></div>
-        <div class="pick round-rest"><span>Rest between rounds</span><small id="round-rest-text"></small><select id="round-rest" aria-label="Rest between rounds" onchange="setRoundRest(this.value)"></select></div>
+        <div class="pick round-rest" id="round-rest-row"><span>Rest between rounds</span><small id="round-rest-text"></small><select id="round-rest" aria-label="Rest between rounds" onchange="setRoundRest(this.value)"></select></div>
       </div>
       <div class="editor-add"><button class="btn btn-add" onclick="addEditorRow()">Add exercise</button><button class="btn btn-add" onclick="addEditorRow('rest')">Add rest</button></div>
       <div class="saved-section">
@@ -684,6 +686,12 @@
     }
 
     const restLabel = seconds => seconds ? timeLabel(seconds) : 'None';
+
+    // The break setting is used only when a round ends with an exercise.
+    function roundRestUsed() {
+      const sets = exercises.map(ex => ex.sets), maxSets = Math.max(...sets, 1);
+      return [...Array(Math.max(maxSets - 1, 1)).keys()].some(i => exercises.filter(ex => ex.sets > i).at(-1)?.kind !== 'rest');
+    }
 
     function setRoundRest(value) {
       roundRest = boundedNumber(value, 0, 1800, 0);
@@ -1250,6 +1258,7 @@
       const secs = totalSec % 60;
       const el = document.getElementById('total-time');
       if (el) el.innerHTML = `Total time<strong>${mins}:${secs.toString().padStart(2, '0')}</strong>`;
+      document.getElementById('round-rest-row').hidden = !roundRestUsed();
       document.getElementById('decrease-all').disabled = !exercises.some(ex => ex.sets > 1);
       document.getElementById('increase-all').disabled = !exercises.some(ex => ex.sets < 99);
       document.getElementById('start-btn').disabled = exercises.length === 0;
@@ -1534,7 +1543,8 @@
           if (ex.kind === 'rest') add('Rest', 'rest', ex.work);
           else add(ex.name || 'Exercise', 'work', ex.work);
         });
-        if (round < maxSets && roundRest > 0) add('Rest', 'rest', roundRest);
+        // A round that already ends with a rest row has its break; a second one would double it.
+        if (round < maxSets && roundRest > 0 && phases.at(-1).type !== 'rest') add('Rest', 'rest', roundRest);
       }
       // Nothing follows the last exercise, so a rest there would only delay the end.
       if (phases.some(phase => phase.type === 'work')) while (phases.at(-1).type === 'rest') phases.pop();

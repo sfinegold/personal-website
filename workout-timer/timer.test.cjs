@@ -284,6 +284,26 @@ test('changing the round break replaces the old 60s round setting in the timer a
   assert.equal(run('roundRest'), 30);
 });
 
+test('a rest row at the end of a round replaces the round break instead of adding to it', () => {
+  const { run, element } = timer();
+  run(`loadWorkout({ name: 'Circuit', restMode: 'round', roundRest: 30, exercises: [
+    { name: 'Rows', work: 20, sets: 3 }, { name: 'Pushups', work: 20, sets: 3 },
+    { name: 'Rest', kind: 'rest', work: 30, sets: 3 }] }, false); buildQueue();`);
+  const durations = () => JSON.parse(run('buildQueue(); JSON.stringify(queue.map(p => p.duration))'));
+  assert.deepEqual(durations(), [20, 20, 30, 20, 20, 30, 20, 20]);
+  assert.equal(element('round-rest-row').hidden, true);
+  // Without the row, the setting is back.
+  run('removeExercise(exercises.at(-1).id)');
+  assert.deepEqual(durations(), [20, 20, 30, 20, 20, 30, 20, 20]);
+  assert.equal(element('round-rest-row').hidden, false);
+  // A rest row that stops after round 1 leaves the break to the setting in round 2.
+  run(`loadWorkout({ name: 'Mixed', restMode: 'round', roundRest: 40, exercises: [
+    { name: 'Rows', work: 20, sets: 3 }, { name: 'Pushups', work: 10, sets: 1 },
+    { name: 'Rest', kind: 'rest', work: 15, sets: 1 }] }, false);`);
+  assert.deepEqual(durations(), [20, 10, 15, 20, 40, 20]);
+  assert.equal(element('round-rest-row').hidden, false);
+});
+
 test('the row editor changes values, moves rows, and rests follow the exercise above', () => {
   const { run, element } = timer();
   run(`loadWorkout(BUILT_IN_WORKOUTS[0], false); insertEntry(0, 'below', 'rest');`);
